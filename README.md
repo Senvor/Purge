@@ -19,15 +19,15 @@ Clears out temp files, then finds the big folders that apps leave behind after y
 Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. It does three things:
 
 - **Temp files**: empties your Temp folder, `C:\Windows\Temp`, crash dumps and the DirectX shader cache. On every other internal drive (`D:`, `E:`...) it asks before deleting files older than 7 days in `\Temp` and `\tmp`, and asks before emptying that drive's Recycle Bin.
-- **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` for folders over 50 MB that don't match anything still installed (including Microsoft Store apps), and lets **you** pick which ones go. `Program Files` and `ProgramData` on other drives are only checked if you say yes.
+- **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` for folders of any size that don't match anything still installed (including Microsoft Store apps), empty folders included, and lets **you** pick which ones go. `Program Files` and `ProgramData` on other drives are only checked if you say yes.
 - **Extra space** (optional): a last step that shows each item's size (where Windows lets it be measured) and asks **Y** or **Enter** to skip, one item at a time:
   - **Windows Update leftovers**: runs `DISM /Online /Cleanup-Image /StartComponentCleanup` (without `/ResetBase`; it can take a while), and separately offers to clear `C:\Windows\SoftwareDistribution\Download`. For that folder it stops Windows Update and BITS, then starts them again. It skips the folder if Windows is waiting to restart for an update.
   - **Windows.old**: removed with Windows' own Disk Cleanup. Afterwards you can't go back to your previous version of Windows.
   - **Hibernation file**: shows the size of `hiberfil.sys` and runs `powercfg -h off`. This also turns off Fast Startup. Undo it with `powercfg -h on`.
   - **Developer caches**, only the ones on your PC: npm, pip, Gradle, Yarn, pnpm and the Godot shader cache. Each is asked about on its own. The pnpm store is only pruned with `pnpm store prune`, so packages your projects use stay. Android emulators (AVDs) are only measured, never deleted.
   - **Delivery Optimization cache** (`Delete-DeliveryOptimizationCache -Force`).
-  - **Crash dumps and error reports**: `C:\Windows\MEMORY.DMP`, `C:\Windows\Minidump`, Windows Error Reporting's `ReportArchive` and `ReportQueue`, and `%LOCALAPPDATA%\CrashDumps`.
-  - **GPU shader caches**: DirectX, NVIDIA and AMD shader caches, if you have them. Games rebuild them, so the first launch after can be slower.
+  - **Crash dumps and error reports**: `C:\Windows\MEMORY.DMP`, `C:\Windows\Minidump`, and Windows Error Reporting's `ReportArchive` and `ReportQueue`. Your app crash dumps in `%LOCALAPPDATA%\CrashDumps` are already cleared with the temp files.
+  - **GPU shader caches**: NVIDIA and AMD shader caches, if you have them. The DirectX shader cache is already cleared with the temp files. Games rebuild them, so the first launch after can be slower.
   - **Thumbnail and icon cache**: only the files Explorer isn't using. Explorer is never closed.
   - **CompactOS**: shows whether Windows is compressed, and offers `compact /compactos:always`. Safe, but slow, and how much it saves depends on the PC. Undo it with `compact /compactos:never`.
 
@@ -42,7 +42,7 @@ My PC is old and kept running out of space. Most of it wasn't the apps I had. It
 1. Download [`Purge.bat`](https://github.com/Senvor/Purge/releases/latest/download/Purge.bat) from the [latest release](https://github.com/Senvor/Purge/releases/latest).
 2. Double-click it and click **Yes** when Windows asks for admin rights. If you see "Windows protected your PC", click **More info**, then **Run anyway**.
 3. Temp files on `C:` get cleared on their own. For other drives, Purge asks first before deleting old temp files or emptying the Recycle Bin: type **Y** for yes, or just press **Enter** to keep things as they are.
-4. A window opens with a list of leftover folders. Hold **Ctrl** and click only the apps you *know* you uninstalled, then press **OK**. Not sure about one? Leave it.
+4. A window opens with a list of leftover folders. Hold **Ctrl** and click only the apps you *know* you uninstalled, then press **OK**. Not sure about one? Leave it. Empty folders show **Empty = Yes**.
 5. Extra space: for each item Purge shows its size and asks. Type **Y** for yes, or press **Enter** to skip it. DISM and CompactOS can take a long time if you say yes.
 6. Check that everything still works, then empty the Recycle Bin.
 

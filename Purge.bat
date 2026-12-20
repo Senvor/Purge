@@ -24,6 +24,10 @@ pause
 exit /b
 #PSSTART
 Add-Type -AssemblyName Microsoft.VisualBasic
+# Purge.bat itself is never deleted, even when it runs from %TEMP% (Windows puts it there when you open it straight from a zip).
+# Matched by name, size and time, since %TEMP% can be a short 8.3 path that doesn't look like the path Purge started from.
+$self = Get-Item -LiteralPath $env:PURGE_FILE -Force -ErrorAction SilentlyContinue
+function Test-Self($f) { $self -and $f.Name -eq $self.Name -and $f.Length -eq $self.Length -and $f.LastWriteTimeUtc -eq $self.LastWriteTimeUtc }
 function Get-Files($dir, [datetime]$before = [datetime]::MaxValue) {
   # Lists files under a folder (last changed before $before) without following junctions or symlinks.
   $stack = New-Object System.Collections.Stack
@@ -49,8 +53,42 @@ function Clear-Folder($dir, [datetime]$before = [datetime]::MaxValue) {
   Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue | ForEach-Object {
     if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
     if ($_.PSIsContainer) { $old = $_.LastWriteTime -lt $before; Clear-Folder $_.FullName $before; if ($old) { try { [IO.Directory]::Delete($_.FullName, $false) } catch { } } }
-    elseif ($_.LastWriteTime -lt $before) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+    elseif ($_.LastWriteTime -lt $before -and -not (Test-Self $_)) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
   }
+}
+function Test-Empty($dir) {
+  # True when a folder holds no files at all, only empty subfolders (or nothing). Links and unreadable folders count as not empty.
+  $stack = New-Object System.Collections.Stack
+  $stack.Push((New-Object System.IO.DirectoryInfo $dir))
+  while ($stack.Count) {
+    $d = $stack.Pop()
+    try { $items = $d.GetFileSystemInfos() } catch { return $false }
+    foreach ($i in $items) {
+      if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+      if ($i -is [IO.DirectoryInfo]) { $stack.Push($i) } else { return $false }
+    }
+  }
+  $true
+}
+function Test-CompactOS {
+  # True/false when Windows' own files are compressed with CompactOS, $null if unknown.
+  # Reads compact's answer in English, otherwise compares size on disk with real size for a few big system files, so it works in any language.
+  param($queryText)
+  if ($queryText -match 'is not in the Compact state') { return $false }
+  if ($queryText -match 'is in the Compact state') { return $true }
+  try {
+    if (-not ('Purge.Disk' -as [type])) { Add-Type -Namespace Purge -Name Disk -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern uint GetCompressedFileSizeW(string lpFileName, out uint lpFileSizeHigh);' }
+    $checked = 0; $packed = 0
+    foreach ($f in @("$env:WINDIR\System32\imageres.dll", "$env:WINDIR\System32\shell32.dll", "$env:WINDIR\explorer.exe")) {
+      $fi = New-Object IO.FileInfo $f
+      if (-not $fi.Exists -or $fi.Length -le 0 -or ($fi.Attributes -band [IO.FileAttributes]::Compressed)) { continue }
+      $hi = [uint32]0; $lo = [Purge.Disk]::GetCompressedFileSizeW($f, [ref]$hi)
+      if ($lo -eq [uint32]::MaxValue -and [Runtime.InteropServices.Marshal]::GetLastWin32Error() -ne 0) { continue }
+      $checked++; if ((([double]$hi * 4GB) + $lo) -lt ($fi.Length * 0.9)) { $packed++ }
+    }
+    if ($checked) { return ($packed -gt 0) }
+  } catch { }
+  return $null
 }
 function Test-Usb($drive) {
   # True for drives on a USB bus (external disks that Windows still calls "fixed").
@@ -176,16 +214,24 @@ $leftovers = foreach ($r in $roots) {
     $name = Get-Norm $_.Name
     if ($keep -contains $name -or $_.Name.StartsWith('.')) { return }
     if ($name.Length -ge 3 -and $installedText.Contains($name)) { return }
-    $size = Get-SizeMB $_.FullName
-    if ($size -ge 50) { [pscustomobject]@{ 'Size (MB)' = $size; Name = $_.Name; 'Last used' = $_.LastWriteTime.ToString('yyyy-MM-dd'); Path = $_.FullName } }
+    # No size minimum: every folder that doesn't match an installed app is listed, empty ones included.
+    if (Test-Empty $_.FullName) { $empty = 'Yes'; $size = 0 } else { $empty = 'No'; $size = Get-SizeMB $_.FullName }
+    [pscustomobject]@{ 'Size (MB)' = $size; Empty = $empty; Name = $_.Name; 'Last used' = $_.LastWriteTime.ToString('yyyy-MM-dd'); Path = $_.FullName }
   }
 }
 $binned = @{}
-if (-not $leftovers) { Write-Host "No big leftovers found." -ForegroundColor Green }
+if (-not $leftovers) { Write-Host "No leftovers found." -ForegroundColor Green }
 else {
-  Write-Host "A window will open. Hold Ctrl and click the apps you KNOW you uninstalled, then press OK." -ForegroundColor Yellow
+  Write-Host "A window will open. Hold Ctrl and click the apps you KNOW you uninstalled, then press OK. Empty folders show Empty = Yes." -ForegroundColor Yellow
   $pick = $leftovers | Sort-Object 'Size (MB)' -Descending | Out-GridView -Title "Pick leftovers of apps you uninstalled (Ctrl+click), then OK. Unsure? Leave it." -PassThru
   foreach ($p in $pick) {
+    if ($p.Empty -eq 'Yes') {
+      # Empty folders hold nothing, so they always fit in the Recycle Bin.
+      if (-not (Test-Empty $p.Path)) { Write-Host "  Kept $($p.Name): something was added to it." -ForegroundColor Yellow; continue }
+      Write-Host "Moving to Recycle Bin (empty): $($p.Name)"
+      try { Send-ToBin $p.Path } catch { Write-Host "  Skipped (in use)" -ForegroundColor Yellow }
+      continue
+    }
     $drv = $p.Path.Substring(0, 2).ToUpper()
     $limit = Get-BinLimitMB $drv
     if ($limit -eq 0 -or ($limit -and $p.'Size (MB)' -ge $limit)) {
@@ -348,11 +394,13 @@ if ((Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue)
 
 # 6. Crash dumps and error reports
 Write-Host "[6/9] Crash dumps and error reports" -ForegroundColor Cyan
-[void](Clear-Group 'Crash dumps and error reports' @("$env:WINDIR\MEMORY.DMP", "$env:WINDIR\Minidump", "$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue", "$env:LOCALAPPDATA\CrashDumps") "Delete them? You only need these if you're looking into why something crashed.")
+Write-Host "  Your app crash dumps were already cleared in step 1."
+[void](Clear-Group 'Crash dumps and error reports' @("$env:WINDIR\MEMORY.DMP", "$env:WINDIR\Minidump", "$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue") "Delete them? You only need these if you're looking into why something crashed.")
 
 # 7. GPU shader caches
 Write-Host "[7/9] GPU shader caches" -ForegroundColor Cyan
-[void](Clear-Group 'GPU shader caches' @("$env:LOCALAPPDATA\D3DSCache", "$env:LOCALAPPDATA\NVIDIA\DXCache", "$env:LOCALAPPDATA\NVIDIA\GLCache", "$env:LOCALAPPDATA\AMD\DxCache") "Clear them? Games rebuild them, so the first launch after can load slower or stutter a little.")
+Write-Host "  The DirectX shader cache was already cleared in step 1."
+[void](Clear-Group 'GPU shader caches' @("$env:LOCALAPPDATA\NVIDIA\DXCache", "$env:LOCALAPPDATA\NVIDIA\GLCache", "$env:LOCALAPPDATA\AMD\DxCache") "Clear them? Games rebuild them, so the first launch after can load slower or stutter a little.")
 
 # 8. Thumbnail and icon cache (files Explorer has open are skipped; Explorer is never closed)
 Write-Host "[8/9] Thumbnail and icon cache" -ForegroundColor Cyan
@@ -376,7 +424,8 @@ if ($mb -gt 0) {
 Write-Host "[9/9] CompactOS (compress Windows' own files)" -ForegroundColor Cyan
 $cq = @(& compact.exe /compactos:query 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
 foreach ($l in $cq) { Write-Host "  $l" }
-if (($cq -join ' ') -match 'is in the Compact state') { Write-Host "  Already compact." -ForegroundColor Green }
+$isCompact = Test-CompactOS ($cq -join ' ')
+if ($isCompact -eq $true) { Write-Host "  Already compact." -ForegroundColor Green }
 elseif (Read-Yes "  Turn on CompactOS (compact /compactos:always)? It's a built-in Windows feature and safe, but it can take a long time, and slow PCs can feel a little slower afterwards. How much it saves depends on the PC. To undo it, run 'compact /compactos:never' as admin.") {
   Measure-Freed 'CompactOS' {
     Write-Host "  Compressing Windows files. This can take a long time; leave the window open..."
