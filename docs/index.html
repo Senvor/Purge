@@ -318,7 +318,7 @@ footer .brand img{width:22px;height:22px}
           <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Recycle Bin on other drives.</b> It shows how big it is (counting every user on the PC). Type <kbd>Y</kbd> to empty it, or press <kbd>Enter</kbd> to keep it.</span></li>
           <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Leftovers of uninstalled apps.</b> Folders of any size in <code>AppData</code>, <code>ProgramData</code> and <code>Program Files</code> that don't match anything still installed, Store apps included, empty ones included. Other drives are only checked if you say yes.</span></li>
           <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>You pick from a list</b>, biggest first, with when each was last used. Picked folders go to the Recycle Bin, so you can get them back. If one is too big for the bin, Purge asks before deleting it for good.</span></li>
-          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Extra space.</b> Windows Update leftovers (DISM and the update download folder), <code>Windows.old</code>, the hibernation file, developer caches (npm, pip, Gradle, Yarn, pnpm, Godot), the Delivery Optimization cache, crash dumps and error reports, GPU shader caches, the thumbnail cache, and CompactOS. Each shows its size where Windows lets Purge measure it, and asks on its own. These can't be restored from the Recycle Bin.</span></li>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Extra space.</b> Windows Update leftovers (DISM and the update download folder), <code>Windows.old</code>, the hibernation file, developer caches (npm, pip, Gradle, Yarn, pnpm, Godot), installer and updater leftovers (SquirrelTemp, old app update packages, NVIDIA and AMD driver installers), the Delivery Optimization cache, crash dumps and error reports, GPU shader caches, the thumbnail cache, and CompactOS. Each shows its size where Windows lets Purge measure it, and asks on its own. These can't be restored from the Recycle Bin.</span></li>
         </ul>
       </div>
       <div class="list">
@@ -478,31 +478,33 @@ footer .brand img{width:22px;height:22px}
     ["Moving to Recycle Bin: OldGameLauncher",""],
     ["Moving to Recycle Bin: VideoEditorTrial",""],
     ["Step 4 of 4: extra space. Each item asks first; just press Enter to skip it.","t-step"],
-    ["[1/9] Windows Update leftovers","t-step"],
+    ["[1/10] Windows Update leftovers","t-step"],
     ["  Old versions of Windows components kept after updates. Windows works out their size while cleaning, so it isn't shown here.",""],
     ["  Clean them up with DISM (/StartComponentCleanup)? Windows does this on its own from time to time; this runs it now. It can take a while, so leave the window open. Purge doesn't use /ResetBase. Type Y for yes, or just press Enter to skip: ",""],
     ["  Skipped.","t-ok"],
     ["  Windows Update download folder: nothing to clear.","t-ok"],
-    ["[2/9] Windows.old","t-step"],
+    ["[2/10] Windows.old","t-step"],
     ["  No Windows.old folder.","t-ok"],
-    ["[3/9] Hibernation file","t-step"],
+    ["[3/10] Hibernation file","t-step"],
     ["  C:\\hiberfil.sys: 6.32 GB",""],
     ["  Turn off hibernation to delete it? This also turns off Fast Startup, so starting up from a full shutdown can be a bit slower. To undo it, run 'powercfg -h on' as admin. Type Y for yes, or just press Enter to skip: ",""],
     ["  Kept.","t-ok"],
-    ["[4/9] Developer caches","t-step"],
+    ["[4/10] Developer caches","t-step"],
     ["  npm cache: 1.21 GB",""],
     ["    C:\\Users\\you\\AppData\\Local\\npm-cache","t-dim"],
     ["  Clear the npm cache? It's downloaded or rebuilt again when needed. Close your editor or build tools first. Type Y for yes, or just press Enter to skip: ","","Y"],
     ["  Android emulators (AVDs) use 8.4 GB in C:\\Users\\you\\.android\\avd. Purge doesn't delete these; remove ones you don't need in Android Studio's Device Manager.","t-step"],
-    ["[5/9] Delivery Optimization cache","t-step"],
+    ["[5/10] Installer and updater leftovers","t-step"],
+    ["  Installer and updater leftovers: nothing to clear.","t-ok"],
+    ["[6/10] Delivery Optimization cache","t-step"],
     ["  Nothing to clear.","t-ok"],
-    ["[6/9] Crash dumps and error reports","t-step"],
+    ["[7/10] Crash dumps and error reports","t-step"],
     ["  Crash dumps and error reports: nothing to clear.","t-ok"],
-    ["[7/9] GPU shader caches","t-step"],
+    ["[8/10] GPU shader caches","t-step"],
     ["  GPU shader caches: nothing to clear.","t-ok"],
-    ["[8/9] Thumbnail and icon cache","t-step"],
+    ["[9/10] Thumbnail and icon cache","t-step"],
     ["  Thumbnail and icon cache: nothing to clear.","t-ok"],
-    ["[9/9] CompactOS (compress Windows' own files)","t-step"],
+    ["[10/10] CompactOS (compress Windows' own files)","t-step"],
     ["  The system is not in the Compact state because Windows has determined that it is not beneficial for this system.",""],
     ["  Turn on CompactOS (compact /compactos:always)? It's a built-in Windows feature and safe, but it can take a long time, and slow PCs can feel a little slower afterwards. How much it saves depends on the PC. To undo it, run 'compact /compactos:never' as admin. Type Y for yes, or just press Enter to skip: ",""],
     ["  Skipped.","t-ok"],

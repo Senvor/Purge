@@ -256,7 +256,7 @@ else {
 Write-Host "Step 4 of 4: extra space. Each item asks first; just press Enter to skip it." -ForegroundColor Cyan
 
 # 1. Windows Update leftovers
-Write-Host "[1/9] Windows Update leftovers" -ForegroundColor Cyan
+Write-Host "[1/10] Windows Update leftovers" -ForegroundColor Cyan
 Write-Host "  Old versions of Windows components kept after updates. Windows works out their size while cleaning, so it isn't shown here."
 if (Read-Yes "  Clean them up with DISM (/StartComponentCleanup)? Windows does this on its own from time to time; this runs it now. It can take a while, so leave the window open. Purge doesn't use /ResetBase.") {
   Measure-Freed 'Windows Update cleanup (DISM)' {
@@ -289,7 +289,7 @@ if ($mb -gt 0) {
 } else { Write-Host "  Windows Update download folder: nothing to clear." -ForegroundColor Green }
 
 # 2. Windows.old
-Write-Host "[2/9] Windows.old" -ForegroundColor Cyan
+Write-Host "[2/10] Windows.old" -ForegroundColor Cyan
 $winOld = "$sys\Windows.old"
 if (Test-Path -LiteralPath $winOld -PathType Container) {
   Write-Host "  Your previous version of Windows is in $winOld, about $(Format-MB (Get-PathMB $winOld))."
@@ -322,7 +322,7 @@ if (Test-Path -LiteralPath $winOld -PathType Container) {
 } else { Write-Host "  No Windows.old folder." -ForegroundColor Green }
 
 # 3. Hibernation file
-Write-Host "[3/9] Hibernation file" -ForegroundColor Cyan
+Write-Host "[3/10] Hibernation file" -ForegroundColor Cyan
 $mb = Get-PathMB "$sys\hiberfil.sys"
 if ($mb -gt 0) {
   Write-Host "  $sys\hiberfil.sys: $(Format-MB $mb)"
@@ -335,7 +335,7 @@ if ($mb -gt 0) {
 } else { Write-Host "  No hibernation file (hibernation is already off)." -ForegroundColor Green }
 
 # 4. Developer caches (only the ones on this PC). Each one fills up again as your tools need it.
-Write-Host "[4/9] Developer caches" -ForegroundColor Cyan
+Write-Host "[4/10] Developer caches" -ForegroundColor Cyan
 $devCaches = @(
   @{ Name = 'npm cache'; Path = "$env:LOCALAPPDATA\npm-cache" },
   @{ Name = 'pip cache'; Path = "$env:LOCALAPPDATA\pip\Cache" },
@@ -371,8 +371,27 @@ if ($mb -gt 0) {
 }
 if (-not $anyDev) { Write-Host "  No developer caches found." -ForegroundColor Green }
 
-# 5. Delivery Optimization cache
-Write-Host "[5/9] Delivery Optimization cache" -ForegroundColor Cyan
+# 5. Installer and updater leftovers. These are downloads and unpacked installers that apps keep after they install or update.
+Write-Host "[5/10] Installer and updater leftovers" -ForegroundColor Cyan
+$inst = New-Object System.Collections.ArrayList
+foreach ($p in @("$env:LOCALAPPDATA\SquirrelTemp", "$env:LOCALAPPDATA\Downloaded Installations", "$env:ProgramData\NVIDIA Corporation\Downloader", "$sys\NVIDIA", "$sys\AMD")) { [void]$inst.Add($p) }
+# Apps that update with Squirrel (Discord, Slack, GitHub Desktop, Teams classic...) have Update.exe and a packages folder.
+# Their old update packages go; the newest full package stays, so the next update still works.
+Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object {
+  if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
+  $pk = Join-Path $_.FullName 'packages'
+  if (-not ([IO.File]::Exists((Join-Path $_.FullName 'Update.exe')) -and [IO.Directory]::Exists($pk)) -or (Test-Link $pk)) { return }
+  [void]$inst.Add((Join-Path $pk 'SquirrelTemp'))
+  $nupkg = @(Get-ChildItem -LiteralPath $pk -Filter '*.nupkg' -File -Force -ErrorAction SilentlyContinue)
+  $newestFull = $nupkg | Where-Object { $_.Name -notmatch '-delta\.nupkg$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  foreach ($f in $nupkg) { if (-not $newestFull -or $f.FullName -ne $newestFull.FullName) { [void]$inst.Add($f.FullName) } }
+}
+# Apps that update with electron-updater keep downloaded updates in a "pending" folder.
+Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Force -Filter '*-updater' -ErrorAction SilentlyContinue | ForEach-Object { [void]$inst.Add((Join-Path $_.FullName 'pending')) }
+[void](Clear-Group 'Installer and updater leftovers' @($inst) "Delete them? Apps download again anything they need for their next update. Close Discord, Slack and similar apps first.")
+
+# 6. Delivery Optimization cache
+Write-Host "[6/10] Delivery Optimization cache" -ForegroundColor Cyan
 if ((Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue) -and (Get-Command Get-DeliveryOptimizationPerfSnap -ErrorAction SilentlyContinue)) {
   $doMB = $null
   try { $doMB = [math]::Round((Get-DeliveryOptimizationPerfSnap -ErrorAction Stop).CacheSizeBytes / 1MB, 1) } catch { }
@@ -392,18 +411,18 @@ if ((Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue)
   }
 } else { Write-Host "  Not available on this version of Windows." -ForegroundColor Green }
 
-# 6. Crash dumps and error reports
-Write-Host "[6/9] Crash dumps and error reports" -ForegroundColor Cyan
+# 7. Crash dumps and error reports
+Write-Host "[7/10] Crash dumps and error reports" -ForegroundColor Cyan
 Write-Host "  Your app crash dumps were already cleared in step 1."
 [void](Clear-Group 'Crash dumps and error reports' @("$env:WINDIR\MEMORY.DMP", "$env:WINDIR\Minidump", "$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue") "Delete them? You only need these if you're looking into why something crashed.")
 
-# 7. GPU shader caches
-Write-Host "[7/9] GPU shader caches" -ForegroundColor Cyan
+# 8. GPU shader caches
+Write-Host "[8/10] GPU shader caches" -ForegroundColor Cyan
 Write-Host "  The DirectX shader cache was already cleared in step 1."
 [void](Clear-Group 'GPU shader caches' @("$env:LOCALAPPDATA\NVIDIA\DXCache", "$env:LOCALAPPDATA\NVIDIA\GLCache", "$env:LOCALAPPDATA\AMD\DxCache") "Clear them? Games rebuild them, so the first launch after can load slower or stutter a little.")
 
-# 8. Thumbnail and icon cache (files Explorer has open are skipped; Explorer is never closed)
-Write-Host "[8/9] Thumbnail and icon cache" -ForegroundColor Cyan
+# 9. Thumbnail and icon cache (files Explorer has open are skipped; Explorer is never closed)
+Write-Host "[9/10] Thumbnail and icon cache" -ForegroundColor Cyan
 $exDir = "$env:LOCALAPPDATA\Microsoft\Windows\Explorer"
 $thumbs = @()
 if ((Test-Path -LiteralPath $exDir -PathType Container) -and -not (Test-Link $exDir)) { $thumbs += @(Get-ChildItem -LiteralPath $exDir -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'thumbcache_*.db' -or $_.Name -like 'iconcache_*.db' }) }
@@ -420,8 +439,8 @@ if ($mb -gt 0) {
   } else { Write-Host "  Kept." -ForegroundColor Green }
 } else { Write-Host "  Thumbnail and icon cache: nothing to clear." -ForegroundColor Green }
 
-# 9. CompactOS
-Write-Host "[9/9] CompactOS (compress Windows' own files)" -ForegroundColor Cyan
+# 10. CompactOS
+Write-Host "[10/10] CompactOS (compress Windows' own files)" -ForegroundColor Cyan
 $cq = @(& compact.exe /compactos:query 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
 foreach ($l in $cq) { Write-Host "  $l" }
 $isCompact = Test-CompactOS ($cq -join ' ')
