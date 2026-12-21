@@ -259,10 +259,15 @@ Write-Host "Step 4 of 4: extra space. Each item asks first; just press Enter to 
 Write-Host "[1/10] Windows Update leftovers" -ForegroundColor Cyan
 Write-Host "  Old versions of Windows components kept after updates. Windows works out their size while cleaning, so it isn't shown here."
 if (Read-Yes "  Clean them up with DISM (/StartComponentCleanup)? Windows does this on its own from time to time; this runs it now. It can take a while, so leave the window open. Purge doesn't use /ResetBase.") {
-  Measure-Freed 'Windows Update cleanup (DISM)' {
-    Write-Host "  Running DISM. This can take a while..."
-    $p = Start-Process -FilePath "$env:WINDIR\System32\dism.exe" -ArgumentList '/Online /Cleanup-Image /StartComponentCleanup' -NoNewWindow -Wait -PassThru
-    if ($null -ne $p.ExitCode -and $p.ExitCode -ne 0) { Write-Host "  DISM stopped with code $($p.ExitCode). Restarting Windows and running Purge again usually fixes this." -ForegroundColor Yellow }
+  if (Test-RebootPending) { Write-Host "  Skipped: Windows is waiting to restart to finish an update. Restart, then run Purge again." -ForegroundColor Yellow }
+  else {
+    Measure-Freed 'Windows Update cleanup (DISM)' {
+      Write-Host "  Running DISM. This can take a while..."
+      $p = Start-Process -FilePath "$env:WINDIR\System32\dism.exe" -ArgumentList '/Online /Cleanup-Image /StartComponentCleanup' -NoNewWindow -Wait -PassThru
+      # 3010 means DISM finished and Windows wants a restart to complete it.
+      if ($p.ExitCode -eq 3010) { Write-Host "  Done. Restart Windows to finish the cleanup." -ForegroundColor Yellow }
+      elseif ($null -ne $p.ExitCode -and $p.ExitCode -ne 0) { Write-Host "  DISM stopped with code $($p.ExitCode). Restarting Windows and running Purge again usually fixes this." -ForegroundColor Yellow }
+    }
   }
 } else { Write-Host "  Skipped." -ForegroundColor Green }
 $wuDl = "$env:WINDIR\SoftwareDistribution\Download"
@@ -326,10 +331,19 @@ Write-Host "[3/10] Hibernation file" -ForegroundColor Cyan
 $mb = Get-PathMB "$sys\hiberfil.sys"
 if ($mb -gt 0) {
   Write-Host "  $sys\hiberfil.sys: $(Format-MB $mb)"
-  if (Read-Yes "  Turn off hibernation to delete it? This also turns off Fast Startup, so starting up from a full shutdown can be a bit slower. To undo it, run 'powercfg -h on' as admin.") {
+  Write-Host "  O = turn hibernation off and delete the file. This also turns off Fast Startup (starting up from a full shutdown can be a bit slower), and a laptop can no longer hibernate itself when the battery runs very low."
+  Write-Host "  S = shrink the file to about half. Fast Startup keeps working, but Hibernate (and hibernating on very low battery) goes away."
+  Write-Host "  To undo either one later, run 'powercfg /h on' and then 'powercfg /h /type full' as admin."
+  $ans = "$(Read-Host '  Type O to turn it off, S to shrink it, or just press Enter to skip')".Trim().ToUpper()
+  if ($ans -eq 'O') {
     Measure-Freed 'Hibernation file' {
-      & powercfg.exe -h off | Out-Host
+      & powercfg.exe /h off | Out-Host
       if ($LASTEXITCODE -ne 0) { Write-Host "  Windows didn't turn hibernation off." -ForegroundColor Yellow } else { Write-Host "  Hibernation is off." }
+    }
+  } elseif ($ans -eq 'S') {
+    Measure-Freed 'Hibernation file (shrunk)' {
+      & powercfg.exe /h /type reduced | Out-Host
+      if ($LASTEXITCODE -ne 0) { Write-Host "  Windows didn't shrink the hibernation file." -ForegroundColor Yellow } else { Write-Host "  Hibernation file shrunk. Fast Startup still works." }
     }
   } else { Write-Host "  Kept." -ForegroundColor Green }
 } else { Write-Host "  No hibernation file (hibernation is already off)." -ForegroundColor Green }
