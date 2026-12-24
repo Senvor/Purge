@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/img/logo.svg" alt="Purge logo" width="96" height="96" />
+
 # Purge
 
 **Free up space on Windows in one double-click.**
