@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/img/logo.svg" alt="Purge logo" width="96" height="96" />
-
 # Purge
 
 **Free up space on Windows in one double-click.**
+
+<img src="docs/img/logo.svg" alt="Purge logo" width="128" />
 
 Clears out temp files, then finds the big folders that apps leave behind after you uninstall them. It only deletes what you pick, and picked folders go to the Recycle Bin, so you can usually get them back. After that it offers extra cleanups, like Windows Update leftovers and developer caches, and asks about each one.
 
