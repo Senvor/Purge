@@ -10,7 +10,7 @@ Clears out temp files, then finds the big folders that apps leave behind after y
 
 **[Website](https://purge.senvor.dev)**
 
-<img src="images/terminal.png" alt="Purge running in the terminal" width="800" />
+<a href="https://purge.senvor.dev"><img src="images/terminal.png" alt="Purge running in the terminal" width="720" /></a>
 
 </div>
 
