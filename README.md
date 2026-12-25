@@ -45,7 +45,7 @@ My PC is old and kept running out of space. Most of it wasn't the apps I had. It
 1. Download [`Purge.bat`](https://github.com/Senvor/Purge/releases/latest/download/Purge.bat) from the [latest release](https://github.com/Senvor/Purge/releases/latest).
 2. Double-click it and click **Yes** when Windows asks for admin rights. If you see "Windows protected your PC", click **More info**, then **Run anyway**.
 3. Temp files on `C:` get cleared on their own. Purge asks first before deleting old temp files on other drives or emptying the Recycle Bin: type **Y** for yes, or just press **Enter** to keep things as they are.
-4. A window opens with a list of leftover folders. Hold **Ctrl** and click only the apps you *know* you uninstalled, then press **OK**. Not sure about one? Leave it. Empty folders show **Empty = Yes**, and **Last changed** is the date of the newest file inside. On a slow hard disk the scan can take a few minutes.
+4. A window opens with a list of leftover folders. Hold **Ctrl** and click only the apps you *know* you uninstalled, then press **OK**. Not sure about one? Leave it. Empty folders show **Empty = Yes**, **Inside** shows the first few things a folder holds, and **Last changed** is the date of the newest file inside. On a slow hard disk the scan can take a few minutes.
 5. Extra space: for each item Purge shows its size and asks. Type **Y** for yes, or press **Enter** to skip it. DISM can take a long time if you say yes.
 6. Check that everything still works, then empty the Recycle Bin.
 
@@ -53,7 +53,7 @@ Purge only deletes what you pick: nothing in the leftover list is moved unless y
 
 ## Good to know
 
-- **How it decides an app is gone.** A folder is only listed if its name doesn't match an installed app, a Store app, a running program, a Windows service, or a Start menu or desktop shortcut that still works. Windows' own folders are left out too. It can still be wrong, so pick only what you know.
+- **How it decides an app is gone.** A folder is only listed if its name doesn't match an installed app, a Store app, a running program, a Windows service, or a Start menu or desktop shortcut that still works. Windows' own folders are left out too. Empty folders are listed even if the name looks like an installed app, since there's nothing in them to lose. It can still be wrong, so pick only what you know.
 - **Earlier picks wait in the Recycle Bin.** If you say yes to emptying the bin on `C:`, folders you picked in an earlier run go for good.
 - **The Recycle Bin has a size limit.** If a picked folder is bigger than the Recycle Bin on its drive can hold (or the bin is turned off), Windows would delete it for good. Purge checks this first and asks you before deleting it permanently. If it can't read the limit, Windows shows its own "too big for the Recycle Bin" prompt.
 - **It cleans the account that clicks Yes.** If you're on a standard account and someone else types an admin password on the Windows prompt, Purge runs as that admin account. Your Temp and `AppData` folders are then *theirs*, not yours. The Recycle Bin it shows and empties is theirs too.

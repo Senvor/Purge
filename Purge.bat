@@ -62,6 +62,21 @@ namespace Purge {
       }
       return new long[] { bytes, files, newest, skipped };
     }
+    // True when a folder holds no files at all. Stops at the first file, link or folder it can't read.
+    public static bool IsEmpty(string dir) {
+      Stack<DirectoryInfo> stack = new Stack<DirectoryInfo>();
+      stack.Push(new DirectoryInfo(dir));
+      try {
+        while (stack.Count > 0) {
+          foreach (FileSystemInfo i in stack.Pop().EnumerateFileSystemInfos()) {
+            DirectoryInfo d = i as DirectoryInfo;
+            if (d == null || (i.Attributes & FileAttributes.ReparsePoint) != 0) return false;
+            stack.Push(d);
+          }
+        }
+      } catch (Exception) { return false; }
+      return true;
+    }
   }
 }
 '@
@@ -124,6 +139,7 @@ function Clear-Folder($dir, [datetime]$before = [datetime]::MaxValue) {
 }
 function Test-Empty($dir) {
   # True when a folder holds no files at all, only empty subfolders (or nothing). Links and unreadable folders count as not empty.
+  if ($fast) { return [Purge.Walk]::IsEmpty($dir) }
   $stack = New-Object System.Collections.Stack
   $stack.Push((New-Object System.IO.DirectoryInfo $dir))
   while ($stack.Count) {
@@ -175,15 +191,26 @@ function Get-UsedApps {
     $exe
   }
 }
-function Test-Installed($folder, $installedText) {
-  # True when a folder name matches something installed or in use.
+function Test-AppName($folder, $installedText, $installedRaw) {
+  # True when a name appears in the text about installed apps. Short names have to be a whole word there, so "hark" doesn't match "Wireshark".
   $name = Get-Norm $folder
-  if ($name.Length -ge 3 -and $installedText.Contains($name)) { return $true }
+  if ($name.Length -lt 3) { return $false }
+  if ($name.Length -gt 5) { return $installedText.Contains($name) }
+  $words = @($folder -split '[\s_-]+' | Where-Object { $_ } | ForEach-Object { [regex]::Escape($_) }) -join '[\s_-]*'
+  [regex]::IsMatch($installedRaw, "(?<![A-Za-z0-9])(?i:$words)(?![a-z])")
+}
+function Get-Inside($path) {
+  # The first few names in a folder, folders first, so you can tell what an oddly named one belongs to.
+  $names = @(Get-ChildItem -LiteralPath $path -Force -ErrorAction SilentlyContinue | Sort-Object { -not $_.PSIsContainer }, Name | Select-Object -First 5 | ForEach-Object { $_.Name })
+  if ($names.Count -gt 4) { "$($names[0..3] -join ', '), ..." } else { $names -join ', ' }
+}
+function Test-Installed($folder, $installedText, $installedRaw) {
+  # True when a folder name matches something installed or in use.
+  if (Test-AppName $folder $installedText $installedRaw) { return $true }
   # Names like com.vendor.app: match on the vendor or app part.
   if ($folder -match '^(com|org|net|io|dev|app|co|me)\..+') {
     foreach ($part in ($folder -split '\.' | Select-Object -Skip 1)) {
-      $part = Get-Norm $part
-      if ($part.Length -ge 4 -and @('windows', 'desktop', 'electron', 'client') -notcontains $part -and $installedText.Contains($part)) { return $true }
+      if ($part.Length -ge 4 -and @('windows', 'desktop', 'electron', 'client') -notcontains $part -and (Test-AppName $part $installedText $installedRaw)) { return $true }
     }
   }
   $false
@@ -310,11 +337,12 @@ catch { try { $installed += @(Get-AppxPackage -ErrorAction Stop | ForEach-Object
 # Not every app is on those lists, so add the ones that are clearly still in use.
 $installed += @(Get-UsedApps)
 # Names are compared without spaces, hyphens, underscores or case, so "Some-App" matches "Some App".
-$installedText = Get-Norm (($installed | Where-Object { $_ }) -join '|')
-$keep = @('microsoft','windows','packages','temp','programs','common files','windowsapps','package cache','nvidia','nvidia corporation','intel','amd','realtek','google','mozilla','python','pip','npm','npm-cache','node','git','jetbrains','godot','connecteddevicesplatform','comms','publishers','virtualstore','d3dscache','crashdumps','history','placeholdertilelogofolder','squirreltemp','gtk-3.0','microsoft help','dotnet','reference assemblies','windows defender','windows nt','windowspowershell','internet explorer','msbuild','uninstall information',
+$installedRaw = ($installed | Where-Object { $_ }) -join '|'
+$installedText = Get-Norm $installedRaw
+$keep = @('microsoft','windows','packages','temp','programs','common files','windowsapps','package cache','nvidia','nvidia corporation','intel','amd','realtek','google','mozilla','python','pip','npm','npm-cache','node','git','jetbrains','godot','connecteddevicesplatform','comms','publishers','virtualstore','d3dscache','crashdumps','history','placeholdertilelogofolder','squirreltemp','gtk-3.0','microsoft help','dotnet','reference assemblies','windows defender','windows nt','windowspowershell','internet explorer','msbuild','uninstall information','sun',
   # Folders that are part of Windows itself.
   'windows defender advanced threat protection','windows security','windows mail','windows media player','windows multimedia platform','windows photo viewer','windows portable devices','windows sidebar','windows kits','modifiablewindowsapps','ruxim','hyper-v','usoprivate','usoshared','softwaredistribution','windowsholographicdevices','ssh','regid.1991-06.com.microsoft','microsoft onedrive','microsoft devdiv','peerdistrepub','peerdistpub','elevateddiagnostics','tiledatalayer') | ForEach-Object { Get-Norm $_ }
-$roots = @("$env:LOCALAPPDATA","$env:APPDATA","$env:ProgramData","$env:ProgramFiles","${env:ProgramFiles(x86)}")
+$roots = @("$env:LOCALAPPDATA","$env:LOCALAPPDATA\Programs","$env:USERPROFILE\AppData\LocalLow","$env:APPDATA","$env:ProgramData","$env:ProgramFiles","${env:ProgramFiles(x86)}")
 $otherRoots = @(foreach ($d in $extra) { foreach ($r in @("$d\Program Files", "$d\Program Files (x86)", "$d\ProgramData")) { if (Test-Path -LiteralPath $r -PathType Container) { $r } } })
 if ($otherRoots) {
   $answer = Read-Host "Also check $($otherRoots -join ', ')? Games and portable apps there often aren't on Windows' list of installed apps, so they can look uninstalled. Type Y for yes, or just press Enter to skip"
@@ -327,21 +355,22 @@ $leftovers = foreach ($r in $roots) {
     if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
     $name = Get-Norm $_.Name
     if ($keep -contains $name -or $_.Name.StartsWith('.')) { return }
-    if (Test-Installed $_.Name $installedText) { return }
+    # An empty folder is listed even if its name looks like an installed app: there's nothing in it to lose.
+    if ((Test-Installed $_.Name $installedText $installedRaw) -and -not (Test-Empty $_.FullName)) { return }
     Write-Progress -Activity 'Looking for leftovers' -Status $_.FullName
     # No size minimum: every folder that doesn't match an installed app is listed, empty ones included.
     $m = Measure-Dir $_.FullName
     if ($m.Files -or $m.Skipped) { $empty = 'No' } else { $empty = 'Yes' }
     # The newest file inside says more than the folder's own date, which doesn't move when files deeper down change.
     if ($m.Newest) { $last = (New-Object DateTime $m.Newest, 'Utc').ToLocalTime() } else { $last = $_.LastWriteTime }
-    [pscustomobject]@{ 'Size (MB)' = [math]::Round($m.Bytes / 1MB, 1); Empty = $empty; Name = $_.Name; 'Last changed' = $last.ToString('yyyy-MM-dd'); Path = $_.FullName }
+    [pscustomobject]@{ 'Size (MB)' = [math]::Round($m.Bytes / 1MB, 1); Empty = $empty; Name = $_.Name; Inside = (Get-Inside $_.FullName); 'Last changed' = $last.ToString('yyyy-MM-dd'); Path = $_.FullName }
   }
 }
 Write-Progress -Activity 'Looking for leftovers' -Completed
 $binned = @{}
 if (-not $leftovers) { Write-Host "No leftovers found." -ForegroundColor Green }
 else {
-  Write-Host "A window will open. Hold Ctrl and click the apps you KNOW you uninstalled, then press OK. Empty folders show Empty = Yes." -ForegroundColor Yellow
+  Write-Host "A window will open. Hold Ctrl and click the apps you KNOW you uninstalled, then press OK. Empty folders show Empty = Yes. Inside shows what a folder holds." -ForegroundColor Yellow
   $pick = $leftovers | Sort-Object 'Size (MB)' -Descending | Out-GridView -Title "Pick leftovers of apps you uninstalled (Ctrl+click), then OK. Unsure? Leave it." -PassThru
   foreach ($p in $pick) {
     if ($p.Empty -eq 'Yes') {
