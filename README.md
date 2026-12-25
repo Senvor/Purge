@@ -78,6 +78,14 @@ Purge/
 └── LICENSE            # MIT License
 ```
 
+## What I Learned
+
+- Writing a real Windows batch script, and how weird batch syntax can get
+- Where Windows and apps actually hide junk: Temp, AppData, ProgramData and update caches
+- Matching leftover folders against installed apps (Store apps too) so nothing in use gets deleted
+- Using built-in tools like DISM, powercfg and Disk Cleanup safely
+- Always asking before deleting anything that can't come back
+
 ## License
 
 This project is licensed under the [MIT License](LICENSE). You're free to use, modify, and share it, as long as the original copyright notice is kept.
