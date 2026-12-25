@@ -452,6 +452,7 @@ footer .brand img{width:22px;height:22px}
 
   // Example run (decorative numbers), using the lines Purge.bat really prints.
   var L=[
+    ["Starting Purge. This can take up to a minute on a slow PC...",""],
     ["Free space on C: right now: 18.42 GB","t-dim"],
     ["Free space on D: right now: 96.3 GB","t-dim"],
     ["Free space on E: right now: 210.64 GB","t-dim"],
@@ -466,7 +467,8 @@ footer .brand img{width:22px;height:22px}
     ["  Clearing old files in D:\\Temp",""],
     ["  Clearing old files in E:\\tmp",""],
     ["Empty the Recycle Bin on D:? This can't be undone, and it may still hold folders you picked in an earlier run. Type Y for yes, or just press Enter to keep it: ","","Y"],
-    ["  Emptying Recycle Bin on D:",""],
+    ["  Emptying Recycle Bin on D:. This can take a few minutes; leave the window open...",""],
+    ["  Emptied: 812.4 MB.","t-ok"],
     ["Step 3 of 4: looking for leftovers of uninstalled apps (can take a few minutes on a slow disk)...","t-step"],
     ["Also check D:\\Program Files, D:\\ProgramData? Games and portable apps there often aren't on Windows' list of installed apps, so they can look uninstalled. Type Y for yes, or just press Enter to skip: ",""],
     ["  Skipped other drives.","t-ok"],
@@ -493,6 +495,7 @@ footer .brand img{width:22px;height:22px}
     ["  npm cache: 1.21 GB",""],
     ["    C:\\Users\\you\\AppData\\Local\\npm-cache","t-dim"],
     ["  Clear the npm cache? It's downloaded or rebuilt again when needed. Close your editor or build tools first. Type Y for yes, or just press Enter to skip: ","","Y"],
+    ["  Clearing. This can take a few minutes; leave the window open...",""],
     ["  Android emulators (AVDs) use 8.4 GB in C:\\Users\\you\\.android\\avd. Purge doesn't delete these; remove ones you don't need in Android Studio's Device Manager.","t-step"],
     ["[5/11] Installer and updater leftovers","t-step"],
     ["  Installer and updater leftovers: nothing to clear.","t-ok"],

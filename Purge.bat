@@ -18,6 +18,7 @@ echo.
 pause
 exit /b 1
 :purge_run
+echo Starting Purge. This can take up to a minute on a slow PC...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=Get-Content -LiteralPath $env:PURGE_FILE -Raw; $i=$s.IndexOf('#PS'+'START'); Invoke-Expression $s.Substring($i)"
 echo.
 pause
@@ -92,6 +93,20 @@ function Get-FreeGB($drive) { try { [math]::Round((New-Object System.IO.DriveInf
 function Test-Link($path) { try { [bool]((Get-Item -LiteralPath $path -Force -ErrorAction Stop).Attributes -band [IO.FileAttributes]::ReparsePoint) } catch { $true } }
 function Test-Yes($answer) { "$answer" -match '^\s*y' }
 function Get-Norm($text) { "$text".ToLower() -replace '[\s_-]', '' }
+# What's being cleared right now, for the progress bar.
+$clearing = @{ Name = ''; Files = 0; Bytes = [long]0; TotalMB = 0; Next = [datetime]::MinValue }
+function Start-Clearing($name, $totalMB = 0) {
+  $clearing.Name = $name; $clearing.Files = 0; $clearing.Bytes = [long]0; $clearing.TotalMB = $totalMB; $clearing.Next = [datetime]::MinValue
+}
+function Show-Clearing {
+  # Updates at most twice a second, so it doesn't slow the clearing down.
+  $clearing.Next = [datetime]::UtcNow.AddMilliseconds(500)
+  $doneMB = $clearing.Bytes / 1MB
+  $bar = @{ Activity = "Clearing $($clearing.Name)"; Status = "$($clearing.Files) files, $(Format-MB $doneMB)" }
+  if ($clearing.TotalMB -gt 0) { $bar.Status += " of $(Format-MB $clearing.TotalMB)"; $bar.PercentComplete = [int][math]::Min(100, 100 * $doneMB / $clearing.TotalMB) }
+  Write-Progress @bar
+}
+function Stop-Clearing { Write-Progress -Activity "Clearing $($clearing.Name)" -Completed }
 function Clear-Folder($dir, [datetime]$before = [datetime]::MaxValue) {
   # Empties a folder without following junctions or symlinks (links are left alone).
   # With $before set, only files last changed and created before it go, plus old folders that end up empty.
@@ -99,7 +114,12 @@ function Clear-Folder($dir, [datetime]$before = [datetime]::MaxValue) {
   Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue | ForEach-Object {
     if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
     if ($_.PSIsContainer) { $old = $_.LastWriteTime -lt $before -and $_.CreationTime -lt $before; Clear-Folder $_.FullName $before; if ($old) { try { [IO.Directory]::Delete($_.FullName, $false) } catch { } } }
-    elseif ($_.LastWriteTime -lt $before -and $_.CreationTime -lt $before -and -not (Test-Self $_)) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+    elseif ($_.LastWriteTime -lt $before -and $_.CreationTime -lt $before -and -not (Test-Self $_)) {
+      $size = $_.Length
+      Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
+      $clearing.Files++; $clearing.Bytes += $size
+      if ([datetime]::UtcNow -ge $clearing.Next) { Show-Clearing }
+    }
   }
 }
 function Test-Empty($dir) {
@@ -229,7 +249,10 @@ function Clear-Group($title, $paths, $question, [switch]$Quiet) {
   Write-Host "  ${title}: $(Format-MB $sum)"
   if ($found.Count -gt 1) { foreach ($f in $found) { Write-Host "    $($f.Path): $(Format-MB $f.MB)" } } else { Write-Host "    $($found[0].Path)" }
   if (Read-Yes "  $question") {
+    Write-Host "  Clearing. This can take a few minutes; leave the window open..."
+    Start-Clearing $title $sum
     foreach ($f in $found) { Clear-Path $f.Path }
+    Stop-Clearing
     $left = 0; foreach ($f in $found) { $left += Get-PathMB $f.Path }
     if ($left -gt 0) { Write-Host "  $(Format-MB $left) was in use and stayed." -ForegroundColor Yellow }
     Add-Freed $title ($sum - $left)
@@ -253,10 +276,10 @@ if ($usb) { Write-Host "Leaving USB drive(s) $($usb -join ', ') alone." -Foregro
 Write-Host "Step 1 of 4: deleting temporary files on $sys (files from the last 24 hours stay, a program may still need them)..." -ForegroundColor Cyan
 $dayAgo = (Get-Date).AddDays(-1)
 foreach ($t in @($env:TEMP, "$env:WINDIR\Temp")) {
-  if ($t -and (Test-Path -LiteralPath $t -PathType Container) -and -not (Test-Link $t)) { Clear-Folder $t $dayAgo }
+  if ($t -and (Test-Path -LiteralPath $t -PathType Container) -and -not (Test-Link $t)) { Start-Clearing $t; Clear-Folder $t $dayAgo; Stop-Clearing }
 }
 foreach ($t in @("$env:LOCALAPPDATA\CrashDumps", "$env:LOCALAPPDATA\D3DSCache")) {
-  if ((Test-Path -LiteralPath $t -PathType Container) -and -not (Test-Link $t)) { Clear-Folder $t }
+  if ((Test-Path -LiteralPath $t -PathType Container) -and -not (Test-Link $t)) { Start-Clearing $t; Clear-Folder $t; Stop-Clearing }
 }
 Write-Host "Step 2 of 4: checking the Recycle Bin and your other drives..." -ForegroundColor Cyan
 $cutoff = (Get-Date).AddDays(-7)
@@ -280,13 +303,22 @@ foreach ($d in $extra) {
 if ($temps) {
   $answer = Read-Host "Delete files older than 7 days in $($temps -join ', ') ($([math]::Round($tempMB, 1)) MB)? This can't be undone. Type Y for yes, or just press Enter to keep them"
   if (Test-Yes $answer) {
-    foreach ($t in $temps) { Write-Host "  Clearing old files in $t"; Clear-Folder $t $cutoff }
+    foreach ($t in $temps) { Write-Host "  Clearing old files in $t"; Start-Clearing $t; Clear-Folder $t $cutoff; Stop-Clearing }
   } else { Write-Host "  Kept the temp files." -ForegroundColor Green }
 }
 if ($bins) {
   $answer = Read-Host "Empty the Recycle Bin on $($bins -join ', ')? This can't be undone, and it may still hold folders you picked in an earlier run. Type Y for yes, or just press Enter to keep it"
   if (Test-Yes $answer) {
-    foreach ($d in $bins) { Write-Host "  Emptying Recycle Bin on $d"; try { Clear-RecycleBin -DriveLetter $d.Substring(0, 1) -Force -ErrorAction Stop } catch { Write-Host "  Skipped (could not empty)" -ForegroundColor Yellow } }
+    foreach ($d in $bins) {
+      Write-Host "  Emptying Recycle Bin on $d. This can take a few minutes; leave the window open..."
+      $had = Get-BinMB $d
+      # Clear-RecycleBin can report an error even when it emptied the bin, so look at the bin itself afterwards.
+      try { Clear-RecycleBin -DriveLetter $d.Substring(0, 1) -Force -ErrorAction Stop } catch { }
+      $left = Get-BinMB $d
+      if ($left -le 0) { Write-Host "  Emptied: $(Format-MB $had)." -ForegroundColor Green }
+      elseif ($left -lt $had) { Write-Host "  Emptied $(Format-MB ($had - $left)). $(Format-MB $left) couldn't be deleted and stayed." -ForegroundColor Yellow }
+      else { Write-Host "  Skipped (could not empty)" -ForegroundColor Yellow }
+    }
   } else { Write-Host "  Kept the Recycle Bin." -ForegroundColor Green }
 }
 Write-Host "Step 3 of 4: looking for leftovers of uninstalled apps (can take a few minutes on a slow disk)..." -ForegroundColor Cyan
@@ -391,7 +423,8 @@ if ($mb -gt 0) {
         # No -Force, so services that depend on these are never stopped along with them.
         foreach ($s in $wasRunning) { Stop-Service -InputObject $s -ErrorAction Stop }
         foreach ($s in $svcs) { $s.Refresh(); if ($s.Status -ne 'Stopped') { throw 'busy' } }
-        Clear-Folder $wuDl
+        Write-Host "  Clearing. This can take a few minutes; leave the window open..."
+        Start-Clearing 'the Windows Update download folder' $mb; Clear-Folder $wuDl; Stop-Clearing
         $left = Get-PathMB $wuDl
         Add-Freed 'Windows Update download folder' ($mb - $left)
       } catch { Write-Host "  Skipped: Windows Update is busy right now. Try again later." -ForegroundColor Yellow }
