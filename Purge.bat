@@ -136,26 +136,6 @@ function Test-Empty($dir) {
   }
   $true
 }
-function Test-CompactOS {
-  # True/false when Windows' own files are compressed with CompactOS, $null if unknown.
-  # Reads compact's answer in English, otherwise compares size on disk with real size for a few big system files, so it works in any language.
-  param($queryText)
-  if ($queryText -match 'is not in the Compact state') { return $false }
-  if ($queryText -match 'is in the Compact state') { return $true }
-  try {
-    if (-not ('Purge.Disk' -as [type])) { Add-Type -Namespace Purge -Name Disk -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern uint GetCompressedFileSizeW(string lpFileName, out uint lpFileSizeHigh);' }
-    $checked = 0; $packed = 0
-    foreach ($f in @("$env:WINDIR\System32\imageres.dll", "$env:WINDIR\System32\shell32.dll", "$env:WINDIR\explorer.exe")) {
-      $fi = New-Object IO.FileInfo $f
-      if (-not $fi.Exists -or $fi.Length -le 0 -or ($fi.Attributes -band [IO.FileAttributes]::Compressed)) { continue }
-      $hi = [uint32]0; $lo = [Purge.Disk]::GetCompressedFileSizeW($f, [ref]$hi)
-      if ($lo -eq [uint32]::MaxValue -and [Runtime.InteropServices.Marshal]::GetLastWin32Error() -ne 0) { continue }
-      $checked++; if ((([double]$hi * 4GB) + $lo) -lt ($fi.Length * 0.9)) { $packed++ }
-    }
-    if ($checked) { return ($packed -gt 0) }
-  } catch { }
-  return $null
-}
 function Test-Usb($drive) {
   # True for drives on a USB bus (external disks that Windows still calls "fixed").
   try { [bool]@(Get-Partition -DriveLetter $drive.Substring(0, 1) -ErrorAction Stop | Get-Disk -ErrorAction Stop | Where-Object { "$($_.BusType)" -eq 'USB' -or "$($_.BusType)" -eq '7' }).Count } catch { $false }
@@ -395,7 +375,7 @@ else {
 Write-Host "Step 4 of 4: extra space. Each item asks first; just press Enter to skip it." -ForegroundColor Cyan
 
 # 1. Windows Update leftovers
-Write-Host "[1/11] Windows Update leftovers" -ForegroundColor Cyan
+Write-Host "[1/10] Windows Update leftovers" -ForegroundColor Cyan
 Write-Host "  Old versions of Windows components kept after updates. Windows works out their size while cleaning, so it isn't shown here."
 if (Read-Yes "  Clean them up with DISM (/StartComponentCleanup)? Windows does this on its own from time to time; this runs it now. It can take a while, so leave the window open. Purge doesn't use /ResetBase.") {
   if (Test-RebootPending) { Write-Host "  Skipped: Windows is waiting to restart to finish an update. Restart, then run Purge again." -ForegroundColor Yellow }
@@ -434,7 +414,7 @@ if ($mb -gt 0) {
 } else { Write-Host "  Windows Update download folder: nothing to clear." -ForegroundColor Green }
 
 # 2. Windows.old
-Write-Host "[2/11] Windows.old" -ForegroundColor Cyan
+Write-Host "[2/10] Windows.old" -ForegroundColor Cyan
 $winOld = "$sys\Windows.old"
 if (Test-Path -LiteralPath $winOld -PathType Container) {
   Write-Host "  Your previous version of Windows is in $winOld, about $(Format-MB (Get-PathMB $winOld))."
@@ -467,7 +447,7 @@ if (Test-Path -LiteralPath $winOld -PathType Container) {
 } else { Write-Host "  No Windows.old folder." -ForegroundColor Green }
 
 # 3. Hibernation file
-Write-Host "[3/11] Hibernation file" -ForegroundColor Cyan
+Write-Host "[3/10] Hibernation file" -ForegroundColor Cyan
 $mb = Get-PathMB "$sys\hiberfil.sys"
 if ($mb -gt 0) {
   Write-Host "  $sys\hiberfil.sys: $(Format-MB $mb)"
@@ -489,7 +469,7 @@ if ($mb -gt 0) {
 } else { Write-Host "  No hibernation file (hibernation is already off)." -ForegroundColor Green }
 
 # 4. Developer caches (only the ones on this PC). Each one fills up again as your tools need it.
-Write-Host "[4/11] Developer caches" -ForegroundColor Cyan
+Write-Host "[4/10] Developer caches" -ForegroundColor Cyan
 $devCaches = @(
   @{ Name = 'npm cache'; Path = "$env:LOCALAPPDATA\npm-cache" },
   @{ Name = 'pip cache'; Path = "$env:LOCALAPPDATA\pip\Cache" },
@@ -526,7 +506,7 @@ if ($mb -gt 0) {
 if (-not $anyDev) { Write-Host "  No developer caches found." -ForegroundColor Green }
 
 # 5. Installer and updater leftovers. These are downloads and unpacked installers that apps keep after they install or update.
-Write-Host "[5/11] Installer and updater leftovers" -ForegroundColor Cyan
+Write-Host "[5/10] Installer and updater leftovers" -ForegroundColor Cyan
 $inst = New-Object System.Collections.ArrayList
 foreach ($p in @("$env:LOCALAPPDATA\SquirrelTemp", "$env:LOCALAPPDATA\Downloaded Installations", "$env:ProgramData\NVIDIA Corporation\Downloader", "$sys\NVIDIA", "$sys\AMD")) { [void]$inst.Add($p) }
 # Apps that update with Squirrel (Discord, Slack, GitHub Desktop, Teams classic...) have Update.exe and a packages folder.
@@ -545,7 +525,7 @@ Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Force -Filter '*-update
 [void](Clear-Group 'Installer and updater leftovers' @($inst) "Delete them? Apps download again anything they need for their next update. Close Discord, Slack and similar apps first.")
 
 # 6. Delivery Optimization cache
-Write-Host "[6/11] Delivery Optimization cache" -ForegroundColor Cyan
+Write-Host "[6/10] Delivery Optimization cache" -ForegroundColor Cyan
 if ((Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue) -and (Get-Command Get-DeliveryOptimizationPerfSnap -ErrorAction SilentlyContinue)) {
   $doMB = $null
   try { $doMB = [math]::Round((Get-DeliveryOptimizationPerfSnap -ErrorAction Stop).CacheSizeBytes / 1MB, 1) } catch { }
@@ -566,17 +546,17 @@ if ((Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue)
 } else { Write-Host "  Not available on this version of Windows." -ForegroundColor Green }
 
 # 7. Crash dumps and error reports
-Write-Host "[7/11] Crash dumps and error reports" -ForegroundColor Cyan
+Write-Host "[7/10] Crash dumps and error reports" -ForegroundColor Cyan
 Write-Host "  Your app crash dumps were already cleared in step 1."
 [void](Clear-Group 'Crash dumps and error reports' @("$env:WINDIR\MEMORY.DMP", "$env:WINDIR\Minidump", "$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue") "Delete them? You only need these if you're looking into why something crashed.")
 
 # 8. GPU shader caches
-Write-Host "[8/11] GPU shader caches" -ForegroundColor Cyan
+Write-Host "[8/10] GPU shader caches" -ForegroundColor Cyan
 Write-Host "  The DirectX shader cache was already cleared in step 1."
 [void](Clear-Group 'GPU shader caches' @("$env:LOCALAPPDATA\NVIDIA\DXCache", "$env:LOCALAPPDATA\NVIDIA\GLCache", "$env:LOCALAPPDATA\AMD\DxCache") "Clear them? Games rebuild them, so the first launch after can load slower or stutter a little.")
 
 # 9. Thumbnail and icon cache (files Explorer has open are skipped; Explorer is never closed)
-Write-Host "[9/11] Thumbnail and icon cache" -ForegroundColor Cyan
+Write-Host "[9/10] Thumbnail and icon cache" -ForegroundColor Cyan
 $exDir = "$env:LOCALAPPDATA\Microsoft\Windows\Explorer"
 $thumbs = @()
 if ((Test-Path -LiteralPath $exDir -PathType Container) -and -not (Test-Link $exDir)) { $thumbs += @(Get-ChildItem -LiteralPath $exDir -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'thumbcache_*.db' -or $_.Name -like 'iconcache_*.db' }) }
@@ -594,7 +574,7 @@ if ($mb -gt 0) {
 } else { Write-Host "  Thumbnail and icon cache: nothing to clear." -ForegroundColor Green }
 
 # 10. Browser caches. Only cached copies of web pages: history, passwords, cookies and sign-ins are in other files and stay.
-Write-Host "[10/11] Browser caches" -ForegroundColor Cyan
+Write-Host "[10/10] Browser caches" -ForegroundColor Cyan
 $browsers = @(
   @{ Name = 'Chrome cache'; Process = 'chrome'; Data = "$env:LOCALAPPDATA\Google\Chrome\User Data"; Caches = @('Cache', 'Code Cache', 'GPUCache') },
   @{ Name = 'Edge cache'; Process = 'msedge'; Data = "$env:LOCALAPPDATA\Microsoft\Edge\User Data"; Caches = @('Cache', 'Code Cache', 'GPUCache') },
@@ -616,20 +596,6 @@ foreach ($b in $browsers) {
   [void](Clear-Group $b.Name $paths "Clear it? History, passwords and sign-ins stay. Pages load a little slower the first time after.")
 }
 if (-not $anyBrowser) { Write-Host "  No browser caches found." -ForegroundColor Green }
-
-# 11. CompactOS
-Write-Host "[11/11] CompactOS (compress Windows' own files)" -ForegroundColor Cyan
-$cq = @(& compact.exe /compactos:query 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
-foreach ($l in $cq) { Write-Host "  $l" }
-$isCompact = Test-CompactOS ($cq -join ' ')
-if ($isCompact -eq $true) { Write-Host "  Already compact." -ForegroundColor Green }
-elseif (Read-Yes "  Turn on CompactOS (compact /compactos:always)? It's a built-in Windows feature and safe, but it can take a long time, and slow PCs can feel a little slower afterwards. How much it saves depends on the PC. To undo it, run 'compact /compactos:never' as admin.") {
-  Measure-Freed 'CompactOS' {
-    Write-Host "  Compressing Windows files. This can take a long time; leave the window open..."
-    $p = Start-Process -FilePath "$env:WINDIR\System32\compact.exe" -ArgumentList '/compactos:always' -NoNewWindow -Wait -PassThru
-    if ($null -ne $p.ExitCode -and $p.ExitCode -ne 0) { Write-Host "  compact stopped with code $($p.ExitCode)." -ForegroundColor Yellow }
-  }
-} else { Write-Host "  Skipped." -ForegroundColor Green }
 
 Write-Host ""
 if ($extraDone.Count) {

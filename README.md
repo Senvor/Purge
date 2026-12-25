@@ -33,7 +33,6 @@ Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, n
   - **GPU shader caches**: NVIDIA and AMD shader caches, if you have them. The DirectX shader cache is already cleared with the temp files. Games rebuild them, so the first launch after can be slower.
   - **Thumbnail and icon cache**: only the files Explorer isn't using. Explorer is never closed.
   - **Browser caches**: Chrome, Edge, Brave and Firefox, every profile. Only cached pages go; history, passwords, cookies and sign-ins stay. A browser that's open is skipped.
-  - **CompactOS**: shows whether Windows is compressed, and offers `compact /compactos:always`. Safe, but slow, and how much it saves depends on the PC. Undo it with `compact /compactos:never`.
 
 At the end it tells you how much space each extra item freed, how much you got back on each drive and in total, plus how much more you'll get once you empty the Recycle Bin.
 
@@ -47,10 +46,10 @@ My PC is old and kept running out of space. Most of it wasn't the apps I had. It
 2. Double-click it and click **Yes** when Windows asks for admin rights. If you see "Windows protected your PC", click **More info**, then **Run anyway**.
 3. Temp files on `C:` get cleared on their own. Purge asks first before deleting old temp files on other drives or emptying the Recycle Bin: type **Y** for yes, or just press **Enter** to keep things as they are.
 4. A window opens with a list of leftover folders. Hold **Ctrl** and click only the apps you *know* you uninstalled, then press **OK**. Not sure about one? Leave it. Empty folders show **Empty = Yes**, and **Last changed** is the date of the newest file inside. On a slow hard disk the scan can take a few minutes.
-5. Extra space: for each item Purge shows its size and asks. Type **Y** for yes, or press **Enter** to skip it. DISM and CompactOS can take a long time if you say yes.
+5. Extra space: for each item Purge shows its size and asks. Type **Y** for yes, or press **Enter** to skip it. DISM can take a long time if you say yes.
 6. Check that everything still works, then empty the Recycle Bin.
 
-Purge only deletes what you pick: nothing in the leftover list is moved unless you pick it. It doesn't clean the registry. The only settings it changes are the ones you say yes to in the extra space step (hibernation and CompactOS), and to remove Windows.old it sets a Disk Cleanup option for that one run and removes it again afterwards.
+Purge only deletes what you pick: nothing in the leftover list is moved unless you pick it. It doesn't clean the registry. The only setting it changes is hibernation, if you say yes to it in the extra space step, and to remove Windows.old it sets a Disk Cleanup option for that one run and removes it again afterwards.
 
 ## Good to know
 
@@ -60,14 +59,15 @@ Purge only deletes what you pick: nothing in the leftover list is moved unless y
 - **It cleans the account that clicks Yes.** If you're on a standard account and someone else types an admin password on the Windows prompt, Purge runs as that admin account. Your Temp and `AppData` folders are then *theirs*, not yours. The Recycle Bin it shows and empties is theirs too.
 - **USB drives are left alone**, along with CD/DVD drives, card readers, network drives and `SUBST` drives.
 - **Folders in `AppData` can hold app data** like settings or game saves. Pick only apps you know you uninstalled.
-- **Extra space items can't be undone from the Recycle Bin.** Caches and Windows Update files are deleted for good (your tools and Windows download or rebuild them as needed), and Windows.old can't be brought back. Hibernation and CompactOS can be turned back on with the commands above.
-- **Freed amounts are measured, not guessed.** For folders Purge compares the size before and after. For DISM, Windows.old, hibernation, pnpm and CompactOS it compares free space on the system drive, so another program writing to disk at the same time can make the number a little off.
+- **Extra space items can't be undone from the Recycle Bin.** Caches and Windows Update files are deleted for good (your tools and Windows download or rebuild them as needed), and Windows.old can't be brought back. Hibernation can be turned back on with the commands above.
+- **CompactOS is gone.** Up to v1.3.0, Purge offered to compress Windows' own files. That saves space but can slow the PC down, so it was removed. If you turned it on, undo it by running `compact /compactos:never` as admin.
+- **Freed amounts are measured, not guessed.** For folders Purge compares the size before and after. For DISM, Windows.old, hibernation and pnpm it compares free space on the system drive, so another program writing to disk at the same time can make the number a little off.
 
 ## Tech Stack
 
 - **Batch** - asks for admin rights and launches the script
 - **Windows PowerShell** - finds and cleans the folders
-- **Windows' own tools** - DISM, Disk Cleanup, `powercfg` and `compact` for the extra space step
+- **Windows' own tools** - DISM, Disk Cleanup and `powercfg` for the extra space step
 - **Microsoft.VisualBasic** - sends picked folders to the Recycle Bin
 
 ## Project Structure
