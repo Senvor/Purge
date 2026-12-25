@@ -28,20 +28,65 @@ Add-Type -AssemblyName Microsoft.VisualBasic
 # Matched by name, size and time, since %TEMP% can be a short 8.3 path that doesn't look like the path Purge started from.
 $self = Get-Item -LiteralPath $env:PURGE_FILE -Force -ErrorAction SilentlyContinue
 function Test-Self($f) { $self -and $f.Name -eq $self.Name -and $f.Length -eq $self.Length -and $f.LastWriteTimeUtc -eq $self.LastWriteTimeUtc }
-function Get-Files($dir, [datetime]$before = [datetime]::MaxValue) {
-  # Lists files under a folder (last changed before $before) without following junctions or symlinks.
+# Adds up a folder in one pass. Compiled, because a PowerShell loop over every file is very slow on older PCs.
+# Junctions, symlinks and folders that can't be read are not followed, only counted as skipped.
+$fast = $false
+try {
+  if (-not ('Purge.Walk' -as [type])) {
+    Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Collections.Generic;
+using System.IO;
+namespace Purge {
+  public static class Walk {
+    // Returns { bytes, files, newest change (UTC ticks), skipped } for files last changed and created before the given time.
+    public static long[] Measure(string dir, DateTime before) {
+      long bytes = 0, files = 0, newest = 0, skipped = 0;
+      Stack<DirectoryInfo> stack = new Stack<DirectoryInfo>();
+      stack.Push(new DirectoryInfo(dir));
+      while (stack.Count > 0) {
+        FileSystemInfo[] items;
+        try { items = stack.Pop().GetFileSystemInfos(); } catch (Exception) { skipped++; continue; }
+        foreach (FileSystemInfo i in items) {
+          try {
+            if ((i.Attributes & FileAttributes.ReparsePoint) != 0) { skipped++; continue; }
+            DirectoryInfo d = i as DirectoryInfo;
+            if (d != null) { stack.Push(d); continue; }
+            if (i.LastWriteTime >= before || i.CreationTime >= before) continue;
+            bytes += ((FileInfo)i).Length;
+            files++;
+            newest = Math.Max(newest, i.LastWriteTimeUtc.Ticks);
+          } catch (Exception) { skipped++; }
+        }
+      }
+      return new long[] { bytes, files, newest, skipped };
+    }
+  }
+}
+'@
+  }
+  $fast = $true
+} catch { }
+function Measure-Dir($dir, [datetime]$before = [datetime]::MaxValue) {
+  # Bytes, Files, Newest (UTC ticks, 0 if there are no files) and Skipped for a folder. Uses a plain loop if the compiled one isn't available.
+  if ($fast) { $r = [Purge.Walk]::Measure($dir, $before); return [pscustomobject]@{ Bytes = $r[0]; Files = $r[1]; Newest = $r[2]; Skipped = $r[3] } }
+  $bytes = [long]0; $files = 0; $newest = [long]0; $skipped = 0
   $stack = New-Object System.Collections.Stack
   $stack.Push((New-Object System.IO.DirectoryInfo $dir))
   while ($stack.Count) {
     $d = $stack.Pop()
-    try { $items = $d.GetFileSystemInfos() } catch { continue }
+    try { $items = $d.GetFileSystemInfos() } catch { $skipped++; continue }
     foreach ($i in $items) {
-      if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-      if ($i -is [IO.DirectoryInfo]) { $stack.Push($i) } elseif ($i.LastWriteTime -lt $before) { $i }
+      if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { $skipped++; continue }
+      if ($i -is [IO.DirectoryInfo]) { $stack.Push($i); continue }
+      if ($i.LastWriteTime -ge $before -or $i.CreationTime -ge $before) { continue }
+      $bytes += $i.Length; $files++
+      if ($i.LastWriteTimeUtc.Ticks -gt $newest) { $newest = $i.LastWriteTimeUtc.Ticks }
     }
   }
+  [pscustomobject]@{ Bytes = $bytes; Files = $files; Newest = $newest; Skipped = $skipped }
 }
-function Get-SizeMB($path, [datetime]$before = [datetime]::MaxValue) { try { [math]::Round(((Get-Files $path $before | Measure-Object Length -Sum).Sum) / 1MB, 1) } catch { 0 } }
+function Get-SizeMB($path, [datetime]$before = [datetime]::MaxValue) { try { [math]::Round((Measure-Dir $path $before).Bytes / 1MB, 1) } catch { 0 } }
 function Send-ToBin($path, $ui = 'OnlyErrorDialogs') { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, $ui, 'SendToRecycleBin') }
 function Get-FreeGB($drive) { try { [math]::Round((New-Object System.IO.DriveInfo $drive).AvailableFreeSpace / 1GB, 2) } catch { 0 } }
 function Test-Link($path) { try { [bool]((Get-Item -LiteralPath $path -Force -ErrorAction Stop).Attributes -band [IO.FileAttributes]::ReparsePoint) } catch { $true } }
@@ -49,11 +94,12 @@ function Test-Yes($answer) { "$answer" -match '^\s*y' }
 function Get-Norm($text) { "$text".ToLower() -replace '[\s_-]', '' }
 function Clear-Folder($dir, [datetime]$before = [datetime]::MaxValue) {
   # Empties a folder without following junctions or symlinks (links are left alone).
-  # With $before set, only files last changed before it go, plus old folders that end up empty.
+  # With $before set, only files last changed and created before it go, plus old folders that end up empty.
+  # Created counts too, because files unpacked by an installer keep an old "changed" date.
   Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue | ForEach-Object {
     if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
-    if ($_.PSIsContainer) { $old = $_.LastWriteTime -lt $before; Clear-Folder $_.FullName $before; if ($old) { try { [IO.Directory]::Delete($_.FullName, $false) } catch { } } }
-    elseif ($_.LastWriteTime -lt $before -and -not (Test-Self $_)) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+    if ($_.PSIsContainer) { $old = $_.LastWriteTime -lt $before -and $_.CreationTime -lt $before; Clear-Folder $_.FullName $before; if ($old) { try { [IO.Directory]::Delete($_.FullName, $false) } catch { } } }
+    elseif ($_.LastWriteTime -lt $before -and $_.CreationTime -lt $before -and -not (Test-Self $_)) { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
   }
 }
 function Test-Empty($dir) {
@@ -105,6 +151,52 @@ function Get-BinLimitMB($drive) {
     }
   } catch { }
   return $null
+}
+function Get-UsedApps {
+  # Programs that are clearly still on this PC even if Windows doesn't list them as installed:
+  # running ones, ones with a service, and ones with a shortcut that still works. Returns their paths, without Windows' own.
+  $exes = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Path } catch { } })
+  $exes += @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | ForEach-Object { if ("$($_.PathName)" -match '^\s*"?(.+?\.exe)') { $Matches[1] } })
+  try {
+    $shell = New-Object -ComObject WScript.Shell
+    $links = @(foreach ($d in @("$env:APPDATA\Microsoft\Windows\Start Menu", "$env:ProgramData\Microsoft\Windows\Start Menu")) { Get-ChildItem -LiteralPath $d -Recurse -Force -File -Filter '*.lnk' -ErrorAction SilentlyContinue })
+    # Only the desktop itself, not the folders on it: those can be huge.
+    $links += @(foreach ($d in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('CommonDesktopDirectory'))) { if ($d) { Get-ChildItem -LiteralPath $d -Force -File -Filter '*.lnk' -ErrorAction SilentlyContinue } })
+    $exes += @($links | ForEach-Object { try { $shell.CreateShortcut($_.FullName).TargetPath } catch { } })
+  } catch { }
+  $skip = @("$env:WINDIR\", "$($env:TEMP.TrimEnd('\'))\")
+  $exes | Where-Object { $_ } | Sort-Object -Unique | ForEach-Object {
+    $exe = $_
+    foreach ($s in $skip) { if ($exe.StartsWith($s, [StringComparison]::OrdinalIgnoreCase)) { return } }
+    # A shortcut or service whose program is gone says nothing: that app may well be uninstalled.
+    if (-not [IO.File]::Exists($exe)) { return }
+    # Leave out the user folder, so the user's own name doesn't count as an app.
+    if ($exe.StartsWith("$env:USERPROFILE\", [StringComparison]::OrdinalIgnoreCase)) { $exe = $exe.Substring($env:USERPROFILE.Length) }
+    $exe
+  }
+}
+function Test-Installed($folder, $installedText) {
+  # True when a folder name matches something installed or in use.
+  $name = Get-Norm $folder
+  if ($name.Length -ge 3 -and $installedText.Contains($name)) { return $true }
+  # Names like com.vendor.app: match on the vendor or app part.
+  if ($folder -match '^(com|org|net|io|dev|app|co|me)\..+') {
+    foreach ($part in ($folder -split '\.' | Select-Object -Skip 1)) {
+      $part = Get-Norm $part
+      if ($part.Length -ge 4 -and @('windows', 'desktop', 'electron', 'client') -notcontains $part -and $installedText.Contains($part)) { return $true }
+    }
+  }
+  $false
+}
+function Get-BinMB($drive) {
+  # Size of your Recycle Bin on a drive, asked from Windows. Much faster than adding up every deleted file, and it's exactly what emptying the bin removes.
+  try {
+    if (-not ('Purge.Bin' -as [type])) { Add-Type -Namespace Purge -Name Bin -ErrorAction Stop -MemberDefinition '[StructLayout(LayoutKind.Sequential)] public struct Info { public int cbSize; public long Size; public long Items; } [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SHQueryRecycleBinW(string root, ref Info info);' }
+    $i = New-Object 'Purge.Bin+Info'
+    $i.cbSize = [Runtime.InteropServices.Marshal]::SizeOf($i)
+    if ([Purge.Bin]::SHQueryRecycleBinW("$drive\", [ref]$i) -eq 0) { return [math]::Round($i.Size / 1MB, 1) }
+  } catch { }
+  Get-SizeMB "$drive\`$Recycle.Bin"
 }
 function Get-FreeMB($drive) { try { (New-Object System.IO.DriveInfo $drive).AvailableFreeSpace / 1MB } catch { 0 } }
 function Format-MB($mb) { if ($mb -ge 1024) { "$([math]::Round($mb / 1024, 2)) GB" } else { "$([math]::Round($mb, 1)) MB" } }
@@ -158,13 +250,19 @@ $drives = @($sys) + $extra
 $before = @{}
 foreach ($d in $drives) { $before[$d] = Get-FreeGB $d; Write-Host "Free space on $d right now: $($before[$d]) GB" -ForegroundColor Cyan }
 if ($usb) { Write-Host "Leaving USB drive(s) $($usb -join ', ') alone." -ForegroundColor Cyan }
-Write-Host "Step 1 of 4: deleting temporary files on $sys..." -ForegroundColor Cyan
-foreach ($t in @($env:TEMP, "$env:WINDIR\Temp", "$env:LOCALAPPDATA\CrashDumps", "$env:LOCALAPPDATA\D3DSCache")) {
-  if ($t -and (Test-Path -LiteralPath $t -PathType Container) -and -not (Test-Link $t)) { Clear-Folder $t }
+Write-Host "Step 1 of 4: deleting temporary files on $sys (files from the last 24 hours stay, a program may still need them)..." -ForegroundColor Cyan
+$dayAgo = (Get-Date).AddDays(-1)
+foreach ($t in @($env:TEMP, "$env:WINDIR\Temp")) {
+  if ($t -and (Test-Path -LiteralPath $t -PathType Container) -and -not (Test-Link $t)) { Clear-Folder $t $dayAgo }
 }
-Write-Host "Step 2 of 4: checking your other drives..." -ForegroundColor Cyan
+foreach ($t in @("$env:LOCALAPPDATA\CrashDumps", "$env:LOCALAPPDATA\D3DSCache")) {
+  if ((Test-Path -LiteralPath $t -PathType Container) -and -not (Test-Link $t)) { Clear-Folder $t }
+}
+Write-Host "Step 2 of 4: checking the Recycle Bin and your other drives..." -ForegroundColor Cyan
 $cutoff = (Get-Date).AddDays(-7)
 $temps = @(); $tempMB = 0; $bins = @()
+$binMB = Get-BinMB $sys
+if ($binMB -gt 0) { Write-Host "  Recycle Bin on $sys holds $(Format-MB $binMB)"; $bins += $sys }
 if (-not $extra) { Write-Host "No other drives found." -ForegroundColor Green }
 $n = 0
 foreach ($d in $extra) {
@@ -176,8 +274,8 @@ foreach ($d in $extra) {
       if ($mb -gt 0) { Write-Host "    $t has $mb MB of files older than 7 days"; $temps += $t; $tempMB += $mb }
     }
   }
-  $binMB = Get-SizeMB ($d + '\$Recycle.Bin')
-  if ($binMB -gt 0) { Write-Host "    Recycle Bin on $d holds $binMB MB (all users)"; $bins += $d }
+  $binMB = Get-BinMB $d
+  if ($binMB -gt 0) { Write-Host "    Recycle Bin on $d holds $(Format-MB $binMB)"; $bins += $d }
 }
 if ($temps) {
   $answer = Read-Host "Delete files older than 7 days in $($temps -join ', ') ($([math]::Round($tempMB, 1)) MB)? This can't be undone. Type Y for yes, or just press Enter to keep them"
@@ -186,20 +284,24 @@ if ($temps) {
   } else { Write-Host "  Kept the temp files." -ForegroundColor Green }
 }
 if ($bins) {
-  $answer = Read-Host "Empty the Recycle Bin on $($bins -join ', ')? This can't be undone. Type Y for yes, or just press Enter to keep it"
+  $answer = Read-Host "Empty the Recycle Bin on $($bins -join ', ')? This can't be undone, and it may still hold folders you picked in an earlier run. Type Y for yes, or just press Enter to keep it"
   if (Test-Yes $answer) {
     foreach ($d in $bins) { Write-Host "  Emptying Recycle Bin on $d"; try { Clear-RecycleBin -DriveLetter $d.Substring(0, 1) -Force -ErrorAction Stop } catch { Write-Host "  Skipped (could not empty)" -ForegroundColor Yellow } }
   } else { Write-Host "  Kept the Recycle Bin." -ForegroundColor Green }
 }
-Write-Host "Step 3 of 4: looking for leftovers of uninstalled apps (takes a minute)..." -ForegroundColor Cyan
+Write-Host "Step 3 of 4: looking for leftovers of uninstalled apps (can take a few minutes on a slow disk)..." -ForegroundColor Cyan
 $keys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
 $installed = @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | ForEach-Object { $_.DisplayName; $_.Publisher; $_.InstallLocation })
 # Microsoft Store apps are not in the Uninstall keys, so add their names too.
 try { $installed += @(Get-AppxPackage -AllUsers -ErrorAction Stop | ForEach-Object { $_.Name; $_.PackageFamilyName; $_.InstallLocation }) }
 catch { try { $installed += @(Get-AppxPackage -ErrorAction Stop | ForEach-Object { $_.Name; $_.PackageFamilyName; $_.InstallLocation }) } catch { } }
+# Not every app is on those lists, so add the ones that are clearly still in use.
+$installed += @(Get-UsedApps)
 # Names are compared without spaces, hyphens, underscores or case, so "Some-App" matches "Some App".
 $installedText = Get-Norm (($installed | Where-Object { $_ }) -join '|')
-$keep = @('microsoft','windows','packages','temp','programs','common files','windowsapps','package cache','nvidia','nvidia corporation','intel','amd','realtek','google','mozilla','python','pip','npm','npm-cache','node','git','jetbrains','godot','connecteddevicesplatform','comms','publishers','virtualstore','d3dscache','crashdumps','history','placeholdertilelogofolder','squirreltemp','gtk-3.0','microsoft help','dotnet','reference assemblies','windows defender','windows nt','windowspowershell','internet explorer','msbuild','uninstall information') | ForEach-Object { Get-Norm $_ }
+$keep = @('microsoft','windows','packages','temp','programs','common files','windowsapps','package cache','nvidia','nvidia corporation','intel','amd','realtek','google','mozilla','python','pip','npm','npm-cache','node','git','jetbrains','godot','connecteddevicesplatform','comms','publishers','virtualstore','d3dscache','crashdumps','history','placeholdertilelogofolder','squirreltemp','gtk-3.0','microsoft help','dotnet','reference assemblies','windows defender','windows nt','windowspowershell','internet explorer','msbuild','uninstall information',
+  # Folders that are part of Windows itself.
+  'windows defender advanced threat protection','windows security','windows mail','windows media player','windows multimedia platform','windows photo viewer','windows portable devices','windows sidebar','windows kits','modifiablewindowsapps','ruxim','hyper-v','usoprivate','usoshared','softwaredistribution','windowsholographicdevices','ssh','regid.1991-06.com.microsoft','microsoft onedrive','microsoft devdiv','peerdistrepub','peerdistpub','elevateddiagnostics','tiledatalayer') | ForEach-Object { Get-Norm $_ }
 $roots = @("$env:LOCALAPPDATA","$env:APPDATA","$env:ProgramData","$env:ProgramFiles","${env:ProgramFiles(x86)}")
 $otherRoots = @(foreach ($d in $extra) { foreach ($r in @("$d\Program Files", "$d\Program Files (x86)", "$d\ProgramData")) { if (Test-Path -LiteralPath $r -PathType Container) { $r } } })
 if ($otherRoots) {
@@ -213,12 +315,17 @@ $leftovers = foreach ($r in $roots) {
     if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
     $name = Get-Norm $_.Name
     if ($keep -contains $name -or $_.Name.StartsWith('.')) { return }
-    if ($name.Length -ge 3 -and $installedText.Contains($name)) { return }
+    if (Test-Installed $_.Name $installedText) { return }
+    Write-Progress -Activity 'Looking for leftovers' -Status $_.FullName
     # No size minimum: every folder that doesn't match an installed app is listed, empty ones included.
-    if (Test-Empty $_.FullName) { $empty = 'Yes'; $size = 0 } else { $empty = 'No'; $size = Get-SizeMB $_.FullName }
-    [pscustomobject]@{ 'Size (MB)' = $size; Empty = $empty; Name = $_.Name; 'Last used' = $_.LastWriteTime.ToString('yyyy-MM-dd'); Path = $_.FullName }
+    $m = Measure-Dir $_.FullName
+    if ($m.Files -or $m.Skipped) { $empty = 'No' } else { $empty = 'Yes' }
+    # The newest file inside says more than the folder's own date, which doesn't move when files deeper down change.
+    if ($m.Newest) { $last = (New-Object DateTime $m.Newest, 'Utc').ToLocalTime() } else { $last = $_.LastWriteTime }
+    [pscustomobject]@{ 'Size (MB)' = [math]::Round($m.Bytes / 1MB, 1); Empty = $empty; Name = $_.Name; 'Last changed' = $last.ToString('yyyy-MM-dd'); Path = $_.FullName }
   }
 }
+Write-Progress -Activity 'Looking for leftovers' -Completed
 $binned = @{}
 if (-not $leftovers) { Write-Host "No leftovers found." -ForegroundColor Green }
 else {
@@ -256,7 +363,7 @@ else {
 Write-Host "Step 4 of 4: extra space. Each item asks first; just press Enter to skip it." -ForegroundColor Cyan
 
 # 1. Windows Update leftovers
-Write-Host "[1/10] Windows Update leftovers" -ForegroundColor Cyan
+Write-Host "[1/11] Windows Update leftovers" -ForegroundColor Cyan
 Write-Host "  Old versions of Windows components kept after updates. Windows works out their size while cleaning, so it isn't shown here."
 if (Read-Yes "  Clean them up with DISM (/StartComponentCleanup)? Windows does this on its own from time to time; this runs it now. It can take a while, so leave the window open. Purge doesn't use /ResetBase.") {
   if (Test-RebootPending) { Write-Host "  Skipped: Windows is waiting to restart to finish an update. Restart, then run Purge again." -ForegroundColor Yellow }
@@ -294,7 +401,7 @@ if ($mb -gt 0) {
 } else { Write-Host "  Windows Update download folder: nothing to clear." -ForegroundColor Green }
 
 # 2. Windows.old
-Write-Host "[2/10] Windows.old" -ForegroundColor Cyan
+Write-Host "[2/11] Windows.old" -ForegroundColor Cyan
 $winOld = "$sys\Windows.old"
 if (Test-Path -LiteralPath $winOld -PathType Container) {
   Write-Host "  Your previous version of Windows is in $winOld, about $(Format-MB (Get-PathMB $winOld))."
@@ -327,7 +434,7 @@ if (Test-Path -LiteralPath $winOld -PathType Container) {
 } else { Write-Host "  No Windows.old folder." -ForegroundColor Green }
 
 # 3. Hibernation file
-Write-Host "[3/10] Hibernation file" -ForegroundColor Cyan
+Write-Host "[3/11] Hibernation file" -ForegroundColor Cyan
 $mb = Get-PathMB "$sys\hiberfil.sys"
 if ($mb -gt 0) {
   Write-Host "  $sys\hiberfil.sys: $(Format-MB $mb)"
@@ -349,7 +456,7 @@ if ($mb -gt 0) {
 } else { Write-Host "  No hibernation file (hibernation is already off)." -ForegroundColor Green }
 
 # 4. Developer caches (only the ones on this PC). Each one fills up again as your tools need it.
-Write-Host "[4/10] Developer caches" -ForegroundColor Cyan
+Write-Host "[4/11] Developer caches" -ForegroundColor Cyan
 $devCaches = @(
   @{ Name = 'npm cache'; Path = "$env:LOCALAPPDATA\npm-cache" },
   @{ Name = 'pip cache'; Path = "$env:LOCALAPPDATA\pip\Cache" },
@@ -386,7 +493,7 @@ if ($mb -gt 0) {
 if (-not $anyDev) { Write-Host "  No developer caches found." -ForegroundColor Green }
 
 # 5. Installer and updater leftovers. These are downloads and unpacked installers that apps keep after they install or update.
-Write-Host "[5/10] Installer and updater leftovers" -ForegroundColor Cyan
+Write-Host "[5/11] Installer and updater leftovers" -ForegroundColor Cyan
 $inst = New-Object System.Collections.ArrayList
 foreach ($p in @("$env:LOCALAPPDATA\SquirrelTemp", "$env:LOCALAPPDATA\Downloaded Installations", "$env:ProgramData\NVIDIA Corporation\Downloader", "$sys\NVIDIA", "$sys\AMD")) { [void]$inst.Add($p) }
 # Apps that update with Squirrel (Discord, Slack, GitHub Desktop, Teams classic...) have Update.exe and a packages folder.
@@ -405,7 +512,7 @@ Get-ChildItem -LiteralPath $env:LOCALAPPDATA -Directory -Force -Filter '*-update
 [void](Clear-Group 'Installer and updater leftovers' @($inst) "Delete them? Apps download again anything they need for their next update. Close Discord, Slack and similar apps first.")
 
 # 6. Delivery Optimization cache
-Write-Host "[6/10] Delivery Optimization cache" -ForegroundColor Cyan
+Write-Host "[6/11] Delivery Optimization cache" -ForegroundColor Cyan
 if ((Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue) -and (Get-Command Get-DeliveryOptimizationPerfSnap -ErrorAction SilentlyContinue)) {
   $doMB = $null
   try { $doMB = [math]::Round((Get-DeliveryOptimizationPerfSnap -ErrorAction Stop).CacheSizeBytes / 1MB, 1) } catch { }
@@ -426,17 +533,17 @@ if ((Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue)
 } else { Write-Host "  Not available on this version of Windows." -ForegroundColor Green }
 
 # 7. Crash dumps and error reports
-Write-Host "[7/10] Crash dumps and error reports" -ForegroundColor Cyan
+Write-Host "[7/11] Crash dumps and error reports" -ForegroundColor Cyan
 Write-Host "  Your app crash dumps were already cleared in step 1."
 [void](Clear-Group 'Crash dumps and error reports' @("$env:WINDIR\MEMORY.DMP", "$env:WINDIR\Minidump", "$env:ProgramData\Microsoft\Windows\WER\ReportArchive", "$env:ProgramData\Microsoft\Windows\WER\ReportQueue") "Delete them? You only need these if you're looking into why something crashed.")
 
 # 8. GPU shader caches
-Write-Host "[8/10] GPU shader caches" -ForegroundColor Cyan
+Write-Host "[8/11] GPU shader caches" -ForegroundColor Cyan
 Write-Host "  The DirectX shader cache was already cleared in step 1."
 [void](Clear-Group 'GPU shader caches' @("$env:LOCALAPPDATA\NVIDIA\DXCache", "$env:LOCALAPPDATA\NVIDIA\GLCache", "$env:LOCALAPPDATA\AMD\DxCache") "Clear them? Games rebuild them, so the first launch after can load slower or stutter a little.")
 
 # 9. Thumbnail and icon cache (files Explorer has open are skipped; Explorer is never closed)
-Write-Host "[9/10] Thumbnail and icon cache" -ForegroundColor Cyan
+Write-Host "[9/11] Thumbnail and icon cache" -ForegroundColor Cyan
 $exDir = "$env:LOCALAPPDATA\Microsoft\Windows\Explorer"
 $thumbs = @()
 if ((Test-Path -LiteralPath $exDir -PathType Container) -and -not (Test-Link $exDir)) { $thumbs += @(Get-ChildItem -LiteralPath $exDir -File -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'thumbcache_*.db' -or $_.Name -like 'iconcache_*.db' }) }
@@ -453,8 +560,32 @@ if ($mb -gt 0) {
   } else { Write-Host "  Kept." -ForegroundColor Green }
 } else { Write-Host "  Thumbnail and icon cache: nothing to clear." -ForegroundColor Green }
 
-# 10. CompactOS
-Write-Host "[10/10] CompactOS (compress Windows' own files)" -ForegroundColor Cyan
+# 10. Browser caches. Only cached copies of web pages: history, passwords, cookies and sign-ins are in other files and stay.
+Write-Host "[10/11] Browser caches" -ForegroundColor Cyan
+$browsers = @(
+  @{ Name = 'Chrome cache'; Process = 'chrome'; Data = "$env:LOCALAPPDATA\Google\Chrome\User Data"; Caches = @('Cache', 'Code Cache', 'GPUCache') },
+  @{ Name = 'Edge cache'; Process = 'msedge'; Data = "$env:LOCALAPPDATA\Microsoft\Edge\User Data"; Caches = @('Cache', 'Code Cache', 'GPUCache') },
+  @{ Name = 'Brave cache'; Process = 'brave'; Data = "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\User Data"; Caches = @('Cache', 'Code Cache', 'GPUCache') },
+  @{ Name = 'Firefox cache'; Process = 'firefox'; Data = "$env:LOCALAPPDATA\Mozilla\Firefox\Profiles"; Caches = @('cache2') }
+)
+$anyBrowser = $false
+foreach ($b in $browsers) {
+  if (-not (Test-Path -LiteralPath $b.Data -PathType Container)) { continue }
+  # Each profile has its own cache folders.
+  $paths = @(foreach ($prof in @(Get-ChildItem -LiteralPath $b.Data -Directory -Force -ErrorAction SilentlyContinue)) {
+    if ($prof.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+    foreach ($c in $b.Caches) { $cp = Join-Path $prof.FullName $c; if ([IO.Directory]::Exists($cp)) { $cp } }
+  })
+  if (-not $paths) { continue }
+  $anyBrowser = $true
+  # Clearing a cache under a running browser can break it until the next restart, so that one is skipped.
+  if (Get-Process -Name $b.Process -ErrorAction SilentlyContinue) { Write-Host "  $($b.Name): skipped, the browser is open. Close it and run Purge again to clear this." -ForegroundColor Yellow; continue }
+  [void](Clear-Group $b.Name $paths "Clear it? History, passwords and sign-ins stay. Pages load a little slower the first time after.")
+}
+if (-not $anyBrowser) { Write-Host "  No browser caches found." -ForegroundColor Green }
+
+# 11. CompactOS
+Write-Host "[11/11] CompactOS (compress Windows' own files)" -ForegroundColor Cyan
 $cq = @(& compact.exe /compactos:query 2>&1 | ForEach-Object { "$_".Trim() } | Where-Object { $_ })
 foreach ($l in $cq) { Write-Host "  $l" }
 $isCompact = Test-CompactOS ($cq -join ' ')

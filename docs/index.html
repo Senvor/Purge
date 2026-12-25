@@ -265,7 +265,7 @@ footer .brand img{width:22px;height:22px}
         <a class="btn line" href="https://github.com/Senvor/Purge/blob/main/Purge.bat">Read the code first</a>
       </div>
       <ul class="facts">
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One file, under 30 KB</li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One file, under 50 KB</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No installer, no account</li>
         <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>You pick what goes</li>
       </ul>
@@ -304,8 +304,8 @@ footer .brand img{width:22px;height:22px}
         <h3><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Cleared on its own</h3>
         <p class="sub">Temp files. These are deleted for good.</p>
         <ul>
-          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Your Temp folder</span></li>
-          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><code>C:\Windows\Temp</code></span></li>
+          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Your Temp folder (files from the last 24 hours stay)</span></li>
+          <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><code>C:\Windows\Temp</code> (same 24-hour rule)</span></li>
           <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Crash dumps</span></li>
           <li><span class="ico ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>The DirectX shader cache</span></li>
                   </ul>
@@ -315,17 +315,17 @@ footer .brand img{width:22px;height:22px}
         <p class="sub">Purge asks first, and the safe answer is the default.</p>
         <ul>
           <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Old temp files on other drives.</b> Files older than 7 days in <code>\Temp</code> and <code>\tmp</code> on <code>D:</code>, <code>E:</code> and other internal drives. Type <kbd>Y</kbd> to delete them for good, or press <kbd>Enter</kbd> to keep them.</span></li>
-          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Recycle Bin on other drives.</b> It shows how big it is (counting every user on the PC). Type <kbd>Y</kbd> to empty it, or press <kbd>Enter</kbd> to keep it.</span></li>
-          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Leftovers of uninstalled apps.</b> Folders of any size in <code>AppData</code>, <code>ProgramData</code> and <code>Program Files</code> that don't match anything still installed, Store apps included, empty ones included. Other drives are only checked if you say yes.</span></li>
-          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>You pick from a list</b>, biggest first, with when each was last used. Picked folders go to the Recycle Bin, so you can get them back. If one is too big for the bin, Purge asks before deleting it for good.</span></li>
-          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Extra space.</b> Windows Update leftovers (DISM and the update download folder), <code>Windows.old</code>, the hibernation file, developer caches (npm, pip, Gradle, Yarn, pnpm, Godot), installer and updater leftovers (SquirrelTemp, old app update packages, NVIDIA and AMD driver installers), the Delivery Optimization cache, crash dumps and error reports, GPU shader caches, the thumbnail cache, and CompactOS. Each shows its size where Windows lets Purge measure it, and asks on its own. These can't be restored from the Recycle Bin.</span></li>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Your Recycle Bin on each drive</b>, <code>C:</code> included. It shows how big it is first. Type <kbd>Y</kbd> to empty it, or press <kbd>Enter</kbd> to keep it.</span></li>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Leftovers of uninstalled apps.</b> Folders of any size in <code>AppData</code>, <code>ProgramData</code> and <code>Program Files</code> that don't match anything still installed or in use, Store apps included, empty ones included. Other drives are only checked if you say yes.</span></li>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>You pick from a list</b>, biggest first, with when each last changed. Picked folders go to the Recycle Bin, so you can get them back. If one is too big for the bin, Purge asks before deleting it for good.</span></li>
+          <li><span class="ico ask" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M12 6v8M12 18.5v.5"/></svg></span><span><b>Extra space.</b> Windows Update leftovers (DISM and the update download folder), <code>Windows.old</code>, the hibernation file, developer caches (npm, pip, Gradle, Yarn, pnpm, Godot), installer and updater leftovers (SquirrelTemp, old app update packages, NVIDIA and AMD driver installers), the Delivery Optimization cache, crash dumps and error reports, GPU shader caches, the thumbnail cache, browser caches (Chrome, Edge, Brave, Firefox), and CompactOS. Each shows its size where Windows lets Purge measure it, and asks on its own. These can't be restored from the Recycle Bin.</span></li>
         </ul>
       </div>
       <div class="list">
         <h3><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span>Never touched</h3>
         <p class="sub">Left exactly as they were.</p>
         <ul>
-          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Your Documents, Desktop, Downloads and Pictures folders (never scanned)</span></li>
+          <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Your files in Documents, Desktop, Downloads and Pictures (it only reads the app shortcuts on your Desktop)</span></li>
           <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Registry cleaning (Purge doesn't clean the registry)</span></li>
           <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Android emulators (only measured, never deleted)</span></li>
           <li><span class="ico no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M6 12h12"/></svg></span><span>Junctions and symlinks inside the folders it cleans (not followed)</span></li>
@@ -340,13 +340,13 @@ footer .brand img{width:22px;height:22px}
     <div class="how">
       <div class="head">
         <h2 id="how-h">From download to a lighter drive</h2>
-        <p>No setup. Six steps, and the leftover scan takes about a minute.</p>
+        <p>No setup. Six steps. The leftover scan can take a few minutes on a slow hard disk.</p>
         <div class="tip"><b>Seeing "Windows protected your PC"?</b> Click <b>More info</b>, then <b>Run anyway</b>. The whole script is on GitHub if you want to read it first.</div>
       </div>
       <ol class="timeline">
         <li><h3>Download <a href="https://github.com/Senvor/Purge/releases/latest/download/Purge.bat" class="dl2">Purge.bat</a></h3><p>One file. Save it anywhere, like your Downloads folder.</p></li>
         <li><h3>Double-click it</h3><p>Click <b>Yes</b> when Windows asks for admin rights.</p></li>
-        <li><h3>Temp files on C: clear on their own</h3><p>For other drives, Purge asks before deleting old temp files or emptying the Recycle Bin. Type <kbd>Y</kbd> for yes, or just press <kbd>Enter</kbd> to keep things as they are.</p></li>
+        <li><h3>Temp files on C: clear on their own</h3><p>Purge asks before deleting old temp files on other drives or emptying the Recycle Bin. Type <kbd>Y</kbd> for yes, or just press <kbd>Enter</kbd> to keep things as they are.</p></li>
         <li><h3>Pick your leftovers</h3><p>A window opens with a list of leftover folders. Hold <kbd>Ctrl</kbd> and click only the apps you <em>know</em> you uninstalled, then press <b>OK</b>. Not sure about one? Leave it. Empty folders are marked <b>Empty = Yes</b>.</p></li>
         <li><h3>Extra space, if you want it</h3><p>Purge shows each extra item and its size, and asks. Type <kbd>Y</kbd> for yes, or press <kbd>Enter</kbd> to skip it. DISM and CompactOS can take a long time if you say yes.</p></li>
         <li><h3>Check, then empty the bin</h3><p>Purge shows what each extra item freed, what you got back on each drive, and how much more you'll get once you empty the Recycle Bin. Check that everything still works, then empty it.</p></li>
@@ -376,8 +376,8 @@ footer .brand img{width:22px;height:22px}
         <dl class="req">
           <div><dt>Windows</dt><dd>10 or 11</dd></div>
           <div><dt>Admin</dt><dd>Yes<small>it asks when it starts</small></dd></div>
-          <div><dt>Size</dt><dd>&lt; 30 KB<small>one <code>.bat</code> file</small></dd></div>
-          <div><dt>Time</dt><dd>~1 minute<small>for the scan; DISM and CompactOS take longer if you pick them</small></dd></div>
+          <div><dt>Size</dt><dd>&lt; 50 KB<small>one <code>.bat</code> file</small></dd></div>
+          <div><dt>Time</dt><dd>A few minutes<small>less on an SSD; DISM and CompactOS take longer if you pick them</small></dd></div>
         </dl>
       </div>
     </div>
@@ -390,11 +390,11 @@ footer .brand img{width:22px;height:22px}
       <p>Short answers to the questions people ask before running it. Still unsure? <a href="https://github.com/Senvor/Purge/issues">Ask on GitHub</a>.</p>
     </div>
     <div class="faq">
-      <details><summary>Will it delete my personal files?</summary><p>It only deletes what you pick, plus temp files. It never scans your Documents, Desktop, Downloads or Pictures, and doesn't clean the registry. If you say yes to removing <code>Windows.old</code>, any old files still inside it are gone too, so copy out what you need first. Folders in <code>AppData</code> can hold app data like settings or game saves, so in the leftover list pick only apps you know you uninstalled.</p></details>
+      <details><summary>Will it delete my personal files?</summary><p>It only deletes what you pick, plus temp files. It never touches your files in Documents, Desktop, Downloads or Pictures (it only reads the app shortcuts on your Desktop, to see what you still use), and doesn't clean the registry. If you say yes to removing <code>Windows.old</code>, any old files still inside it are gone too, so copy out what you need first. Folders in <code>AppData</code> can hold app data like settings or game saves, so in the leftover list pick only apps you know you uninstalled.</p></details>
       <details><summary>Can I get something back if I picked the wrong folder?</summary><p>Usually, yes. Leftover folders you pick go to the Recycle Bin, so you can restore them from there. The exception is a folder bigger than the Recycle Bin on its drive can hold (or a drive with the bin turned off): Windows would delete that one for good, so Purge asks you first, and keeping it is the default. That's also why the last step is to check everything still works before you empty the bin.</p></details>
-      <details><summary>What can't be undone?</summary><p>Temp files are deleted for good. On other drives Purge asks first, and only deletes temp files older than 7 days. Emptying another drive's Recycle Bin can't be undone either, and neither can deleting a folder that was too big for the bin. Everything in the extra space step is deleted for good as well: caches and Windows Update files (Windows and your tools download or rebuild them when needed), and <code>Windows.old</code>, after which you can't go back to your previous version of Windows. Purge asks before each of these and keeps things if you just press Enter.</p></details>
+      <details><summary>What can't be undone?</summary><p>Temp files are deleted for good. On other drives Purge asks first, and only deletes temp files older than 7 days. Emptying a Recycle Bin can't be undone either (it may still hold folders you picked in an earlier run), and neither can deleting a folder that was too big for the bin. Everything in the extra space step is deleted for good as well: caches and Windows Update files (Windows and your tools download or rebuild them when needed), and <code>Windows.old</code>, after which you can't go back to your previous version of Windows. Purge asks before each of these and keeps things if you just press Enter.</p></details>
       <details><summary>Does the extra space step change any Windows settings?</summary><p>Only if you say yes. For the hibernation file you pick: <code>powercfg /h off</code> removes it but also turns off Fast Startup and hibernate on very low battery, or <code>powercfg /h /type reduced</code> shrinks it and keeps Fast Startup. Undo either with <code>powercfg /h on</code> then <code>powercfg /h /type full</code>. CompactOS runs <code>compact /compactos:always</code>; undo it with <code>compact /compactos:never</code>. To remove <code>Windows.old</code>, Purge uses Windows' own Disk Cleanup and sets its option for that one run, then removes it again. Clearing the Windows Update download folder stops Windows Update and BITS for a moment, then starts them again.</p></details>
-      <details><summary>How does it know an app was uninstalled?</summary><p>It reads the list of installed apps Windows keeps, plus your Microsoft Store apps, and only shows folders (any size, empty ones too) whose name doesn't match anything on it (ignoring spaces, hyphens, underscores and capitals). It also skips folders that belong to Windows, drivers and common tools (like Microsoft, NVIDIA, Intel, AMD, Google, Mozilla, Python, Git and JetBrains). It can still be wrong, so pick only what you know you removed.</p></details>
+      <details><summary>How does it know an app was uninstalled?</summary><p>It reads the list of installed apps Windows keeps, plus your Microsoft Store apps, and only shows folders (any size, empty ones too) whose name doesn't match anything on it (ignoring spaces, hyphens, underscores and capitals). Apps that aren't on the list still count if they're running, have a Windows service, or have a Start menu or desktop shortcut that works. It also skips folders that belong to Windows, drivers and common tools (like Microsoft, NVIDIA, Intel, AMD, Google, Mozilla, Python, Git and JetBrains). It can still be wrong, so pick only what you know you removed.</p></details>
       <details><summary>Why does it need admin rights?</summary><p>To clear <code>C:\Windows\Temp</code>, to look inside <code>ProgramData</code> and <code>Program Files</code>, and for the extra space step (DISM, Disk Cleanup, <code>powercfg</code> and <code>compact</code> all need it). It asks for them itself when it starts.</p></details>
       <details><summary>Someone else typed the admin password. Whose files get cleaned?</summary><p>The account that approves the Windows admin prompt. If you're on a standard account and another person enters an admin password, Purge runs as their account, so it cleans their Temp and <code>AppData</code> folders, not yours. If you say no on the prompt, Purge says so and changes nothing.</p></details>
       <details><summary>Why does Windows say it protected my PC?</summary><p>It's a downloaded script Windows doesn't recognise. Click <b>More info</b>, then <b>Run anyway</b>. If you'd rather check first, the full source is on GitHub.</p></details>
@@ -455,19 +455,19 @@ footer .brand img{width:22px;height:22px}
     ["Free space on C: right now: 18.42 GB","t-dim"],
     ["Free space on D: right now: 96.3 GB","t-dim"],
     ["Free space on E: right now: 210.64 GB","t-dim"],
-    ["Step 1 of 3: deleting temporary files on C:...","t-step"],
-    ["Step 2 of 3: checking your other drives...","t-step"],
+    ["Step 1 of 4: deleting temporary files on C: (files from the last 24 hours stay, a program may still need them)...","t-step"],
+    ["Step 2 of 4: checking the Recycle Bin and your other drives...","t-step"],
     ["  Drive D: (1 of 2)",""],
     ["    D:\\Temp has 2064.6 MB of files older than 7 days",""],
-    ["    Recycle Bin on D: holds 812.4 MB (all users)",""],
+    ["    Recycle Bin on D: holds 812.4 MB",""],
     ["  Drive E: (2 of 2)",""],
     ["    E:\\tmp has 716.8 MB of files older than 7 days",""],
     ["Delete files older than 7 days in D:\\Temp, E:\\tmp (2781.4 MB)? This can't be undone. Type Y for yes, or just press Enter to keep them: ","","Y"],
     ["  Clearing old files in D:\\Temp",""],
     ["  Clearing old files in E:\\tmp",""],
-    ["Empty the Recycle Bin on D:? This can't be undone. Type Y for yes, or just press Enter to keep it: ","","Y"],
+    ["Empty the Recycle Bin on D:? This can't be undone, and it may still hold folders you picked in an earlier run. Type Y for yes, or just press Enter to keep it: ","","Y"],
     ["  Emptying Recycle Bin on D:",""],
-    ["Step 3 of 3: looking for leftovers of uninstalled apps (takes a minute)...","t-step"],
+    ["Step 3 of 4: looking for leftovers of uninstalled apps (can take a few minutes on a slow disk)...","t-step"],
     ["Also check D:\\Program Files, D:\\ProgramData? Games and portable apps there often aren't on Windows' list of installed apps, so they can look uninstalled. Type Y for yes, or just press Enter to skip: ",""],
     ["  Skipped other drives.","t-ok"],
     ["  Checking C:\\Users\\you\\AppData\\Local","t-dim"],
@@ -478,33 +478,35 @@ footer .brand img{width:22px;height:22px}
     ["Moving to Recycle Bin: OldGameLauncher",""],
     ["Moving to Recycle Bin: VideoEditorTrial",""],
     ["Step 4 of 4: extra space. Each item asks first; just press Enter to skip it.","t-step"],
-    ["[1/10] Windows Update leftovers","t-step"],
+    ["[1/11] Windows Update leftovers","t-step"],
     ["  Old versions of Windows components kept after updates. Windows works out their size while cleaning, so it isn't shown here.",""],
     ["  Clean them up with DISM (/StartComponentCleanup)? Windows does this on its own from time to time; this runs it now. It can take a while, so leave the window open. Purge doesn't use /ResetBase. Type Y for yes, or just press Enter to skip: ",""],
     ["  Skipped.","t-ok"],
     ["  Windows Update download folder: nothing to clear.","t-ok"],
-    ["[2/10] Windows.old","t-step"],
+    ["[2/11] Windows.old","t-step"],
     ["  No Windows.old folder.","t-ok"],
-    ["[3/10] Hibernation file","t-step"],
+    ["[3/11] Hibernation file","t-step"],
     ["  C:\\hiberfil.sys: 6.32 GB",""],
     ["  Type O to turn it off, S to shrink it, or just press Enter to skip: ",""],
     ["  Kept.","t-ok"],
-    ["[4/10] Developer caches","t-step"],
+    ["[4/11] Developer caches","t-step"],
     ["  npm cache: 1.21 GB",""],
     ["    C:\\Users\\you\\AppData\\Local\\npm-cache","t-dim"],
     ["  Clear the npm cache? It's downloaded or rebuilt again when needed. Close your editor or build tools first. Type Y for yes, or just press Enter to skip: ","","Y"],
     ["  Android emulators (AVDs) use 8.4 GB in C:\\Users\\you\\.android\\avd. Purge doesn't delete these; remove ones you don't need in Android Studio's Device Manager.","t-step"],
-    ["[5/10] Installer and updater leftovers","t-step"],
+    ["[5/11] Installer and updater leftovers","t-step"],
     ["  Installer and updater leftovers: nothing to clear.","t-ok"],
-    ["[6/10] Delivery Optimization cache","t-step"],
+    ["[6/11] Delivery Optimization cache","t-step"],
     ["  Nothing to clear.","t-ok"],
-    ["[7/10] Crash dumps and error reports","t-step"],
+    ["[7/11] Crash dumps and error reports","t-step"],
     ["  Crash dumps and error reports: nothing to clear.","t-ok"],
-    ["[8/10] GPU shader caches","t-step"],
+    ["[8/11] GPU shader caches","t-step"],
     ["  GPU shader caches: nothing to clear.","t-ok"],
-    ["[9/10] Thumbnail and icon cache","t-step"],
+    ["[9/11] Thumbnail and icon cache","t-step"],
     ["  Thumbnail and icon cache: nothing to clear.","t-ok"],
-    ["[10/10] CompactOS (compress Windows' own files)","t-step"],
+    ["[10/11] Browser caches","t-step"],
+    ["  Edge cache: skipped, the browser is open. Close it and run Purge again to clear this.","t-warn"],
+    ["[11/11] CompactOS (compress Windows' own files)","t-step"],
     ["  The system is not in the Compact state because Windows has determined that it is not beneficial for this system.",""],
     ["  Turn on CompactOS (compact /compactos:always)? It's a built-in Windows feature and safe, but it can take a long time, and slow PCs can feel a little slower afterwards. How much it saves depends on the PC. To undo it, run 'compact /compactos:never' as admin. Type Y for yes, or just press Enter to skip: ",""],
     ["  Skipped.","t-ok"],

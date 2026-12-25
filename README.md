@@ -20,8 +20,8 @@ Clears out temp files, then finds the big folders that apps leave behind after y
 
 Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. It does three things:
 
-- **Temp files**: empties your Temp folder, `C:\Windows\Temp`, crash dumps and the DirectX shader cache. On every other internal drive (`D:`, `E:`...) it asks before deleting files older than 7 days in `\Temp` and `\tmp`, and asks before emptying that drive's Recycle Bin.
-- **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` for folders of any size that don't match anything still installed (including Microsoft Store apps), empty folders included, and lets **you** pick which ones go. `Program Files` and `ProgramData` on other drives are only checked if you say yes.
+- **Temp files and Recycle Bins**: clears your Temp folder and `C:\Windows\Temp` (files from the last 24 hours stay, since a running program or installer may still need them), crash dumps and the DirectX shader cache. On every other internal drive (`D:`, `E:`...) it asks before deleting files older than 7 days in `\Temp` and `\tmp`. It shows how much your Recycle Bin holds on each drive, `C:` included, and asks before emptying it.
+- **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` for folders of any size that don't match anything still installed (including Microsoft Store apps) or still in use, empty folders included, and lets **you** pick which ones go. `Program Files` and `ProgramData` on other drives are only checked if you say yes.
 - **Extra space** (optional): a last step that shows each item's size (where Windows lets it be measured) and asks **Y** or **Enter** to skip, one item at a time:
   - **Windows Update leftovers**: runs `DISM /Online /Cleanup-Image /StartComponentCleanup` (without `/ResetBase`; it can take a while), and separately offers to clear `C:\Windows\SoftwareDistribution\Download`. For that folder it stops Windows Update and BITS, then starts them again. If Windows is waiting to restart for an update, it skips both and asks you to restart first. When DISM finishes but needs a restart (code 3010), Purge says so instead of calling it a failure.
   - **Windows.old**: removed with Windows' own Disk Cleanup. Afterwards you can't go back to your previous version of Windows.
@@ -32,6 +32,7 @@ Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, n
   - **Crash dumps and error reports**: `C:\Windows\MEMORY.DMP`, `C:\Windows\Minidump`, and Windows Error Reporting's `ReportArchive` and `ReportQueue`. Your app crash dumps in `%LOCALAPPDATA%\CrashDumps` are already cleared with the temp files.
   - **GPU shader caches**: NVIDIA and AMD shader caches, if you have them. The DirectX shader cache is already cleared with the temp files. Games rebuild them, so the first launch after can be slower.
   - **Thumbnail and icon cache**: only the files Explorer isn't using. Explorer is never closed.
+  - **Browser caches**: Chrome, Edge, Brave and Firefox, every profile. Only cached pages go; history, passwords, cookies and sign-ins stay. A browser that's open is skipped.
   - **CompactOS**: shows whether Windows is compressed, and offers `compact /compactos:always`. Safe, but slow, and how much it saves depends on the PC. Undo it with `compact /compactos:never`.
 
 At the end it tells you how much space each extra item freed, how much you got back on each drive and in total, plus how much more you'll get once you empty the Recycle Bin.
@@ -44,8 +45,8 @@ My PC is old and kept running out of space. Most of it wasn't the apps I had. It
 
 1. Download [`Purge.bat`](https://github.com/Senvor/Purge/releases/latest/download/Purge.bat) from the [latest release](https://github.com/Senvor/Purge/releases/latest).
 2. Double-click it and click **Yes** when Windows asks for admin rights. If you see "Windows protected your PC", click **More info**, then **Run anyway**.
-3. Temp files on `C:` get cleared on their own. For other drives, Purge asks first before deleting old temp files or emptying the Recycle Bin: type **Y** for yes, or just press **Enter** to keep things as they are.
-4. A window opens with a list of leftover folders. Hold **Ctrl** and click only the apps you *know* you uninstalled, then press **OK**. Not sure about one? Leave it. Empty folders show **Empty = Yes**.
+3. Temp files on `C:` get cleared on their own. Purge asks first before deleting old temp files on other drives or emptying the Recycle Bin: type **Y** for yes, or just press **Enter** to keep things as they are.
+4. A window opens with a list of leftover folders. Hold **Ctrl** and click only the apps you *know* you uninstalled, then press **OK**. Not sure about one? Leave it. Empty folders show **Empty = Yes**, and **Last changed** is the date of the newest file inside. On a slow hard disk the scan can take a few minutes.
 5. Extra space: for each item Purge shows its size and asks. Type **Y** for yes, or press **Enter** to skip it. DISM and CompactOS can take a long time if you say yes.
 6. Check that everything still works, then empty the Recycle Bin.
 
@@ -53,8 +54,10 @@ Purge only deletes what you pick: nothing in the leftover list is moved unless y
 
 ## Good to know
 
+- **How it decides an app is gone.** A folder is only listed if its name doesn't match an installed app, a Store app, a running program, a Windows service, or a Start menu or desktop shortcut that still works. Windows' own folders are left out too. It can still be wrong, so pick only what you know.
+- **Earlier picks wait in the Recycle Bin.** If you say yes to emptying the bin on `C:`, folders you picked in an earlier run go for good.
 - **The Recycle Bin has a size limit.** If a picked folder is bigger than the Recycle Bin on its drive can hold (or the bin is turned off), Windows would delete it for good. Purge checks this first and asks you before deleting it permanently. If it can't read the limit, Windows shows its own "too big for the Recycle Bin" prompt.
-- **It cleans the account that clicks Yes.** If you're on a standard account and someone else types an admin password on the Windows prompt, Purge runs as that admin account. Your Temp and `AppData` folders are then *theirs*, not yours. The Recycle Bin size it shows for other drives counts every user's deleted files.
+- **It cleans the account that clicks Yes.** If you're on a standard account and someone else types an admin password on the Windows prompt, Purge runs as that admin account. Your Temp and `AppData` folders are then *theirs*, not yours. The Recycle Bin it shows and empties is theirs too.
 - **USB drives are left alone**, along with CD/DVD drives, card readers, network drives and `SUBST` drives.
 - **Folders in `AppData` can hold app data** like settings or game saves. Pick only apps you know you uninstalled.
 - **Extra space items can't be undone from the Recycle Bin.** Caches and Windows Update files are deleted for good (your tools and Windows download or rebuild them as needed), and Windows.old can't be brought back. Hibernation and CompactOS can be turned back on with the commands above.
