@@ -6,7 +6,7 @@
 
 <img src="docs/img/logo.svg" alt="Purge logo" width="128" />
 
-Clears out temp files, then finds the big folders that apps leave behind after you uninstall them. It only deletes what you pick, and picked folders go to the Recycle Bin, so you can usually get them back. After that it offers extra cleanups, like Windows Update leftovers and developer caches, and asks about each one.
+Most of the Junk on an Old PC isn't your apps, it's the stuff they left behind.
 
 ![Hackatime](https://hackatime.hackclub.com/api/v1/badge/U0B4TE3MN1G/Senvor/Purge)
 
@@ -20,27 +20,32 @@ Clears out temp files, then finds the big folders that apps leave behind after y
 
 ## What is it?
 
-Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. It does three things:
+Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. You double-click it and it cleans up.
 
-- **Temp files and Recycle Bins**: clears your Temp folder and `C:\Windows\Temp` (files from the last 24 hours stay, since a running program or installer may still need them), crash dumps and the DirectX shader cache. On every other internal drive (`D:`, `E:`...) it asks before deleting files older than 7 days in `\Temp` and `\tmp`. It shows how much your Recycle Bin holds on each drive, `C:` included, and asks before emptying it.
-- **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` for folders of any size that don't match anything still installed (including Microsoft Store apps) or still in use, empty folders included, and lets **you** pick which ones go. `Program Files` and `ProgramData` on other drives are only checked if you say yes.
-- **Extra space** (optional): a last step that shows each item's size (where Windows lets it be measured) and asks **Y** or **Enter** to skip, one item at a time:
-  - **Windows Update leftovers**: runs `DISM /Online /Cleanup-Image /StartComponentCleanup` (without `/ResetBase`; it can take a while), and separately offers to clear `C:\Windows\SoftwareDistribution\Download`. For that folder it stops Windows Update and BITS, then starts them again. If Windows is waiting to restart for an update, it skips both and asks you to restart first. When DISM finishes but needs a restart (code 3010), Purge says so instead of calling it a failure.
-  - **Windows.old**: removed with Windows' own Disk Cleanup. Afterwards you can't go back to your previous version of Windows.
-  - **Hibernation file**: shows the size of `hiberfil.sys` and lets you pick. **O** runs `powercfg /h off`: the file goes, but so do Fast Startup and a laptop's hibernate on very low battery. **S** runs `powercfg /h /type reduced`: the file shrinks to about half and Fast Startup keeps working, but Hibernate goes away. Undo either with `powercfg /h on` and then `powercfg /h /type full`.
-  - **Developer caches**, only the ones on your PC: npm, pip, Gradle, Yarn, pnpm and the Godot shader cache. Each is asked about on its own. The pnpm store is only pruned with `pnpm store prune`, so packages your projects use stay. Android emulators (AVDs) are only measured, never deleted.
-  - **Installer and updater leftovers**: `%LOCALAPPDATA%\SquirrelTemp`, old update packages of apps that update with Squirrel (Discord, Slack, GitHub Desktop and others; the newest full package stays so updates keep working), downloaded updates waiting in `*-updater\pending` folders, NVIDIA's driver downloads in `ProgramData\NVIDIA Corporation\Downloader`, the unpacked driver installers in `C:\NVIDIA` and `C:\AMD`, and `%LOCALAPPDATA%\Downloaded Installations`. These can add up to tens of GB.
-  - **Delivery Optimization cache** (`Delete-DeliveryOptimizationCache -Force`).
-  - **Crash dumps and error reports**: `C:\Windows\MEMORY.DMP`, `C:\Windows\Minidump`, and Windows Error Reporting's `ReportArchive` and `ReportQueue`. Your app crash dumps in `%LOCALAPPDATA%\CrashDumps` are already cleared with the temp files.
-  - **GPU shader caches**: NVIDIA and AMD shader caches, if you have them. The DirectX shader cache is already cleared with the temp files. Games rebuild them, so the first launch after can be slower.
-  - **Thumbnail and icon cache**: only the files Explorer isn't using. Explorer is never closed.
-  - **Browser caches**: Chrome, Edge, Brave and Firefox, every profile. Only cached pages go; history, passwords, cookies and sign-ins stay. A browser that's open is skipped.
+It clears out temp files, then finds the big Leftover Folders that apps leave behind after you uninstall them. It only deletes what you pick, and picked folders go to the Recycle Bin, so you can usually get them back. After that it offers extra cleanups, like Windows Update leftovers and developer caches, and asks about each one.
 
 At the end it tells you how much space each extra item freed, how much you got back on each drive and in total, plus how much more you'll get once you empty the Recycle Bin.
 
 ## Why I Built It
 
 My PC is old and kept running out of space. Most of it wasn't the apps I had. It was junk from apps I had uninstalled months ago, plus gigabytes of temp files. The usual cleaner apps are full of ads or want you to pay, so I wrote a small script that does the useful part and nothing else.
+
+## Features
+
+- **Temp files and Recycle Bins**: clears your Temp folder and `C:\Windows\Temp` (files from the last 24 hours stay, since a running program or installer may still need them), crash dumps and the DirectX shader cache. On every other internal drive (`D:`, `E:`...) it asks before deleting files older than 7 days in `\Temp` and `\tmp`. It shows how much your Recycle Bin holds on each drive, `C:` included, and asks before emptying it.
+- **Leftover app folders**: scans `AppData`, `ProgramData` and `Program Files` for folders of any size that don't match anything still installed (including Microsoft Store apps) or still in use, empty folders included, and lets **you** pick which ones go. `Program Files` and `ProgramData` on other drives are only checked if you say yes.
+- **Extra space** (optional): a last step that shows each item's size (where Windows lets it be measured) and asks **Y** or **Enter** to skip, one item at a time:
+  - **Windows Update leftovers**: runs `DISM /Online /Cleanup-Image /StartComponentCleanup` (without `/ResetBase`, and it can take a while), and separately offers to clear `C:\Windows\SoftwareDistribution\Download`. For that folder it stops Windows Update and BITS, then starts them again. If Windows is waiting to restart for an update, it skips both and asks you to restart first. When DISM finishes but needs a restart (code 3010), Purge says so instead of calling it a failure.
+  - **Windows.old**: removed with Windows' own Disk Cleanup. Afterwards you can't go back to your previous version of Windows.
+  - **Hibernation file**: shows the size of `hiberfil.sys` and lets you pick. **O** runs `powercfg /h off`: the file goes, but so do Fast Startup and a laptop's hibernate on very low battery. **S** runs `powercfg /h /type reduced`: the file shrinks to about half and Fast Startup keeps working, but Hibernate goes away. Undo either with `powercfg /h on` and then `powercfg /h /type full`.
+  - **Developer caches**, only the ones on your PC: npm, pip, Gradle, Yarn, pnpm and the Godot shader cache. Each one is asked about on its own. The pnpm store is only pruned with `pnpm store prune`, so packages your projects use stay. Android emulators (AVDs) are only measured, never deleted.
+  - **Installer and updater leftovers**: `%LOCALAPPDATA%\SquirrelTemp`, old update packages of apps that update with Squirrel (Discord, Slack, GitHub Desktop and others, and the newest full package stays so updates keep working), downloaded updates waiting in `*-updater\pending` folders, NVIDIA's driver downloads in `ProgramData\NVIDIA Corporation\Downloader`, the unpacked driver installers in `C:\NVIDIA` and `C:\AMD`, and `%LOCALAPPDATA%\Downloaded Installations`. These can add up to tens of GB.
+  - **Delivery Optimization cache** (`Delete-DeliveryOptimizationCache -Force`).
+  - **Crash dumps and error reports**: `C:\Windows\MEMORY.DMP`, `C:\Windows\Minidump`, and Windows Error Reporting's `ReportArchive` and `ReportQueue`. Your app crash dumps in `%LOCALAPPDATA%\CrashDumps` are already cleared with the temp files.
+  - **GPU shader caches**: NVIDIA and AMD shader caches, if you have them. The DirectX shader cache is already cleared with the temp files. Games rebuild them, so the first launch after can be slower.
+  - **Thumbnail and icon cache**: only the files Explorer isn't using. Explorer is never closed.
+  - **Browser caches**: Chrome, Edge, Brave and Firefox, every profile. Only cached pages go. History, passwords, cookies and sign-ins stay. A browser that's open is skipped.
+- **Freed space report**: at the end you see what each item freed, per drive and in total.
 
 ## How to Use It
 
@@ -53,7 +58,38 @@ My PC is old and kept running out of space. Most of it wasn't the apps I had. It
 
 Purge only deletes what you pick: nothing in the leftover list is moved unless you pick it. It doesn't clean the registry. The only setting it changes is hibernation, if you say yes to it in the extra space step, and to remove Windows.old it sets a Disk Cleanup option for that one run and removes it again afterwards.
 
-## Good to know
+## Getting Started
+
+### Dependencies
+
+- Windows 10 or 11
+- Admin rights (Purge asks for them when it starts)
+- Windows PowerShell, which already comes with Windows, so there's nothing to install
+
+### Installing
+
+Grab [`Purge.bat`](https://github.com/Senvor/Purge/releases/latest/download/Purge.bat) from the [latest release](https://github.com/Senvor/Purge/releases/latest), or clone the repo:
+
+```
+git clone https://github.com/Senvor/Purge.git
+cd Purge
+```
+
+There's no build step and no packages.
+
+### Running it
+
+Double-click `Purge.bat` and click **Yes** on the admin prompt. Then follow the steps in [How to Use It](#how-to-use-it).
+
+## Help
+
+- "Windows protected your PC"? Click **More info**, then **Run anyway**.
+- Purge says it needs admin rights? Nothing was changed. Run it again and click **Yes** when Windows asks, or right-click `Purge.bat` and pick **Run as administrator**.
+- Scan taking ages? On a slow hard disk it can take a few minutes. Give it time.
+- Picked a folder you still needed? Picked folders go to the Recycle Bin, so restore it from there before you empty the bin.
+- Turned on CompactOS with an old version? Run `compact /compactos:never` as admin to undo it (see below).
+
+### Good to know
 
 - **How it decides an app is gone.** A folder is only listed if its name doesn't match an installed app, a Store app, a running program, a Windows service, or a Start menu or desktop shortcut that still works. Windows' own folders are left out too. Empty folders are listed even if the name looks like an installed app, since there's nothing in them to lose. It can still be wrong, so pick only what you know.
 - **Earlier picks wait in the Recycle Bin.** If you say yes to emptying the bin on `C:`, folders you picked in an earlier run go for good.
@@ -71,16 +107,24 @@ Purge only deletes what you pick: nothing in the leftover list is moved unless y
 - **Windows PowerShell** - finds and cleans the folders
 - **Windows' own tools** - DISM, Disk Cleanup and `powercfg` for the extra space step
 - **Microsoft.VisualBasic** - sends picked folders to the Recycle Bin
+- **GitHub Actions** - attaches `Purge.bat` to each release
+- **GitHub Pages** - hosts the website
 
 ## Project Structure
 
 ```
 Purge/
-├── docs/              # website (purge.senvor.dev)
-│   └── CNAME          # custom domain for GitHub Pages
-├── images/            # README images
-├── Purge.bat          # the cleaner (batch launcher + PowerShell)
-└── LICENSE            # MIT License
+├── .github/workflows/
+│   └── release-asset.yml  # attaches Purge.bat to each release
+├── docs/                  # website (purge.senvor.dev)
+│   ├── index.html         # the page
+│   ├── fonts/             # web fonts
+│   ├── img/               # logo, icons, link preview and screenshot
+│   └── CNAME              # custom domain for GitHub Pages
+├── images/                # README images
+├── Purge.bat              # the cleaner (batch launcher + PowerShell)
+├── .gitattributes         # keeps Windows line endings in .bat files
+└── LICENSE                # MIT License
 ```
 
 ## What I Learned
@@ -90,6 +134,10 @@ Purge/
 - Matching leftover folders against installed apps (Store apps too) so nothing in use gets deleted
 - Using built-in tools like DISM, powercfg and Disk Cleanup safely
 - Always asking before deleting anything that can't come back
+
+## AI Usage
+
+<!-- TODO: one or two lines on how you used AI here -->
 
 ## License
 
