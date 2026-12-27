@@ -8,6 +8,8 @@
 
 Clears out temp files, then finds the big folders that apps leave behind after you uninstall them. It only deletes what you pick, and picked folders go to the Recycle Bin, so you can usually get them back. After that it offers extra cleanups, like Windows Update leftovers and developer caches, and asks about each one.
 
+![Hackatime](https://hackatime.hackclub.com/api/v1/badge/U0B4TE3MN1G/Senvor/Purge)
+
 **[Website](https://purge.senvor.dev)**
 
 <a href="https://purge.senvor.dev"><img src="images/terminal.png" alt="Purge running in the terminal" width="800" /></a>
