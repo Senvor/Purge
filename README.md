@@ -45,6 +45,14 @@ My PC is old and kept running out of space. Most of it wasn't the apps I had, it
 4. In the leftover list, hold **Ctrl** and click only apps you *know* you uninstalled, then press **OK**.
 5. Check everything still works, then empty the Recycle Bin.
 
+## Is It Safe?
+
+- **It only deletes what you pick.** Apart from temp files on `C:`, nothing goes without a yes.
+- **Picked folders go to the Recycle Bin**, so you can get them back. If a folder is too big for the bin, Purge asks before deleting it for good.
+- **It checks before listing a folder.** A folder only shows up if it doesn't match an installed app, a Store app, a running program, a service or a working shortcut.
+- **No registry cleaning**, and it doesn't touch your settings (except hibernation, if you say yes).
+- **It's one file you can read.** Open `Purge.bat` in Notepad and see exactly what it does.
+
 ## Getting Started
 
 ### Dependencies
