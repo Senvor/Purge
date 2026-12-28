@@ -135,10 +135,6 @@ Purge/
 - Using built-in tools like DISM, powercfg and Disk Cleanup safely
 - Always asking before deleting anything that can't come back
 
-## AI Usage
-
-I made Purge because my old PC kept running out of space. I used AI coding tools to help write and debug parts of the batch and PowerShell script, and to make the new logo. I also used an AI assistant for this README (it wrote the What I Learned section in my voice from what I told it) and repo chores. I ran it on my own PC to test each cleanup step and decided what it should and shouldn't delete.
-
 ## License
 
 This project is licensed under the [MIT License](LICENSE). You're free to use, modify, and share it, as long as the original copyright notice is kept.
