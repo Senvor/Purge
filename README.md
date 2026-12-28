@@ -22,7 +22,7 @@ Most of the Junk on an Old PC isn't your apps, it's the stuff they left behind.
 
 Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. You double-click it and it cleans up.
 
-It clears out temp files, then finds the big Leftover Folders that apps leave behind after you uninstall them. It only deletes what you pick, and picked folders go to the Recycle Bin, so you can usually get them back. After that it offers extra cleanups, like Windows Update leftovers and developer caches, and asks about each one.
+It clears out temp files, then finds the Leftover Folders that apps leave behind after you uninstall them. It only deletes what you pick, and picked folders go to the Recycle Bin, so you can usually get them back. After that it offers extra cleanups, like Windows Update leftovers and developer caches, and asks about each one.
 
 At the end it tells you how much space each extra item freed, how much you got back on each drive and in total, plus how much more you'll get once you empty the Recycle Bin.
 
@@ -56,7 +56,7 @@ My PC is old and kept running out of space. Most of it wasn't the apps I had. It
 5. Extra space: for each item Purge shows its size and asks. Type **Y** for yes, or press **Enter** to skip it. DISM can take a long time if you say yes.
 6. Check that everything still works, then empty the Recycle Bin.
 
-Purge only deletes what you pick: nothing in the leftover list is moved unless you pick it. It doesn't clean the registry. The only setting it changes is hibernation, if you say yes to it in the extra space step, and to remove Windows.old it sets a Disk Cleanup option for that one run and removes it again afterwards.
+Apart from temp files on `C:`, Purge only deletes what you say yes to: nothing in the leftover list is moved unless you pick it. It doesn't clean the registry. The only setting it changes is hibernation, if you say yes to it in the extra space step, and to remove Windows.old it sets a Disk Cleanup option for that one run and removes it again afterwards.
 
 ## Getting Started
 
