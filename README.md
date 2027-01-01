@@ -113,10 +113,6 @@ Purge/
 - Using built-in tools like DISM and powercfg without breaking anything.
 - Always asking before deleting something that can't come back.
 
-## AI Usage
-
-I used AI for a few parts of this project, mostly some of the PowerShell checks and debugging. I tested and adjusted everything myself on my own PC.
-
 ## License
 
 This project is licensed under the [MIT License](LICENSE). You're free to use, modify, and share it, as long as the original copyright notice is kept.
