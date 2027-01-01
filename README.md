@@ -20,50 +20,49 @@ Where does all the space on an old PC go? Mostly to junk from apps you already u
 
 ## What is it?
 
-Purge is a single `.bat` file for Windows 10 and 11. No installer, no account, nothing running in the background. You double-click it and it cleans up.
+It is a small cleaner for Windows that is just one .bat file. There's no installer, no account and nothing running in the background. You double-click it, say yes to the admin box, and it starts cleaning.
 
-It clears temp files, then finds the Leftover Folders apps leave behind after you uninstall them. You pick which ones go, and they go to the Recycle Bin, so you can usually get them back. After that it offers some extra cleanups and asks about each one. At the end it tells you how much space you got back.
+First it clears out temp files. Then it looks for the folders apps leave behind after you uninstall them, and shows you a list so you pick which ones go. Those go to the Recycle Bin, so if you pick the wrong one you can still get it back. After that it asks you about some bigger cleanups one by one, and at the end it tells you how much space you got back.
 
 ## Why I Built It
 
-My PC is old and kept running out of space. Most of it wasn't the apps I had, it was junk from apps I uninstalled months ago, plus gigabytes of temp files. The usual cleaner apps are full of ads or want you to pay, so I wrote a small script that does the useful part and nothing else.
+My PC is old and the C drive kept filling up. When I looked into it, most of the space wasn't even my apps, it was leftover junk from apps I deleted months ago, plus a lot of temp files. The cleaner apps I tried were full of ads or wanted money, so I wrote my own script that only does the useful part.
 
 ## Features
 
-- **Temp files**: clears your Temp folders, crash dumps and the DirectX shader cache. Files from the last 24 hours stay.
-- **Leftover app folders**: finds folders that don't match anything still installed, and **you** pick which ones go.
-- **Recycle Bin**: shows how much each drive's bin holds and asks before emptying it.
-- **Extra space** (optional, asked one by one): Windows Update leftovers, Windows.old, the hibernation file, developer caches (npm, pip, Gradle and more), old installers, GPU shader caches and browser caches.
-- **Freed space report** for each item, each drive and in total.
-- **USB and network drives** are left alone.
+- **Temp files**: clears the Temp folders, crash dumps and shader cache. Anything from the last 24 hours is kept.
+- **Leftover app folders**: finds folders that don't belong to any installed app, and you choose which ones to delete.
+- **Recycle Bin check**: shows how much each drive's bin is holding and asks before emptying it.
+- **Extra space** (optional): Windows Update leftovers, Windows.old, the hibernation file, dev caches like npm and pip, old installers and browser caches. It asks about each one.
+- **Space report** at the end, for each item and each drive.
+- **USB and network drives** are skipped.
 
-## How to Use It
+## Controls
 
-1. Download [`Purge.bat`](https://github.com/Senvor/Purge/releases/latest/download/Purge.bat) from the [latest release](https://github.com/Senvor/Purge/releases/latest).
-2. Double-click it and click **Yes** on the admin prompt.
-3. Type **Y** for yes, or press **Enter** to skip.
-4. In the leftover list, hold **Ctrl** and click only apps you *know* you uninstalled, then press **OK**.
-5. Check everything still works, then empty the Recycle Bin.
+- **Y** - yes, clean this
+- **Enter** - skip it
+- **Ctrl + Click** - pick more than one folder in the leftover list
+- **OK** - delete the folders you picked
 
 ## Is It Safe?
 
-- **It only deletes what you pick.** Apart from temp files on `C:`, nothing goes without a yes.
-- **Picked folders go to the Recycle Bin**, so you can get them back. If a folder is too big for the bin, Purge asks before deleting it for good.
-- **It checks before listing a folder.** A folder only shows up if it doesn't match an installed app, a Store app, a running program, a service or a working shortcut.
-- **No registry cleaning**, and it doesn't touch your settings (except hibernation, if you say yes).
-- **It's one file you can read.** Open `Purge.bat` in Notepad and see exactly what it does.
+- It only deletes what you say yes to. The only thing it clears on its own is temp files on C:.
+- Picked folders go to the Recycle Bin first. If a folder is too big for the bin, it asks you before deleting it for good.
+- Before a folder shows up in the list, it checks it against installed apps, Store apps, running programs, services and shortcuts, so stuff you still use doesn't show up.
+- It doesn't touch the registry or your settings (except hibernation, and only if you say yes).
+- It's one file, so you can open Purge.bat in Notepad and read every line of it.
 
 ## Getting Started
 
 ### Dependencies
 
 - Windows 10 or 11
-- Admin rights (Purge asks when it starts)
+- Admin rights (it asks when it starts)
 - Windows PowerShell, which already comes with Windows
 
 ### Installing
 
-Grab [`Purge.bat`](https://github.com/Senvor/Purge/releases/latest/download/Purge.bat), or clone the repo:
+Download [`Purge.bat`](https://github.com/Senvor/Purge/releases/latest/download/Purge.bat) from the [latest release](https://github.com/Senvor/Purge/releases/latest), or clone it:
 
 ```
 git clone https://github.com/Senvor/Purge.git
@@ -74,24 +73,26 @@ There's no build step and no packages.
 
 ### Running it
 
-Double-click `Purge.bat` and click **Yes**. Then follow [How to Use It](#how-to-use-it).
+1. Double-click `Purge.bat` and click **Yes** on the admin box
+2. Answer the questions with **Y** or **Enter**
+3. In the leftover list, only pick apps you know you uninstalled
+4. Check everything still works, then empty the Recycle Bin
 
 ## Help
 
 - "Windows protected your PC"? Click **More info**, then **Run anyway**.
-- Says it needs admin rights? Nothing was changed. Run it again and click **Yes**.
-- Scan taking ages? On a slow hard disk it can take a few minutes.
-- Picked a folder you still needed? Restore it from the Recycle Bin before you empty it.
-- Extra space items are deleted for good, and Windows.old can't come back after it's gone.
-- Turned on CompactOS with an old version? Run `compact /compactos:never` as admin to undo it.
+- It says it needs admin? Nothing changed yet. Run it again and click **Yes**.
+- Scan is slow? On an old hard disk it can take a few minutes, just let it run.
+- Deleted a folder you needed? Get it back from the Recycle Bin before you empty it.
+- The extra space items are gone for good, and Windows.old can't come back after it's deleted.
 
 ## Tech Stack
 
-- **Batch** - asks for admin rights and starts the script
+- **Batch** - asks for admin and starts everything
 - **Windows PowerShell** - finds and cleans the folders
 - **DISM, Disk Cleanup and powercfg** - the extra space step
-- **GitHub Actions** - attaches `Purge.bat` to each release
-- **GitHub Pages** - hosts the website
+- **GitHub Actions** - puts `Purge.bat` on each release
+- **GitHub Pages** - hosting the website
 
 ## Project Structure
 
@@ -106,11 +107,15 @@ Purge/
 
 ## What I Learned
 
-- Writing a real Windows batch script, and how weird batch syntax can get
-- Where Windows and apps actually hide junk: Temp, AppData, ProgramData and update caches
-- Matching leftover folders against installed apps (Store apps too) so nothing in use gets deleted
-- Using built-in tools like DISM, powercfg and Disk Cleanup safely
-- Always asking before deleting anything that can't come back
+- Writing a proper batch script, and how strange batch syntax gets.
+- Where Windows and apps actually hide their junk, like Temp, AppData and ProgramData.
+- Checking folders against installed apps so nothing in use gets deleted.
+- Using built-in tools like DISM and powercfg without breaking anything.
+- Always asking before deleting something that can't come back.
+
+## AI Usage
+
+I used AI for a few parts of this project, mostly some of the PowerShell checks and debugging. I tested and adjusted everything myself on my own PC.
 
 ## License
 
