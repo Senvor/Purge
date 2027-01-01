@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>if(location.protocol==="http:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script>
+<script>if(window.matchMedia&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window)document.documentElement.classList.add("anim")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purge - free up space on Windows in one double-click</title>
 <meta name="description" content="Purge is a free, open-source .bat file for Windows 10 and 11. It clears temp files on every drive, finds big folders left behind by apps you uninstalled and lets you pick which go to the Recycle Bin, then offers extra cleanups you approve one by one.">
@@ -109,7 +110,7 @@ h1 em:after{content:"";position:absolute;left:0;right:0;bottom:.04em;height:.14e
 .drives h2{font-size:24px;line-height:1.2;letter-spacing:-.02em}
 .drives p{color:var(--muted);font-size:15px;margin-top:8px}
 .bars{display:grid;gap:16px;list-style:none}
-.bar-row{display:grid;grid-template-columns:44px minmax(0,1fr) 112px;gap:14px;align-items:center}
+.bar-row{display:grid;grid-template-columns:44px minmax(0,1fr) 132px;gap:14px;align-items:center}
 .bar-row .dl{font:500 15px var(--mono)}
 .track{height:16px;border-radius:999px;background:var(--tint);overflow:hidden;display:flex}
 .used{background:#C9D5D0;height:100%;transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
@@ -231,6 +232,56 @@ footer .brand img{width:22px;height:22px}
   .closer{padding:48px 20px;margin-top:80px}
   footer{flex-direction:column;align-items:flex-start}
 }
+
+/* motion + polish (only when motion is allowed; see html.anim in the script) */
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.line:hover{transform:translateY(-1px);box-shadow:0 8px 20px -14px rgba(14,27,23,.35)}
+.btn.go:hover svg{animation:nudge .7s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(2px)}}
+.list,.hood>div,dl.req div,.rel{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,border-color .25s}
+.list:hover,.hood>div:hover,.rel:hover{transform:translateY(-3px);border-color:#C3D6CE;box-shadow:0 18px 36px -24px rgba(14,27,23,.35)}
+.list.ask:hover{border-color:#EFC7A8}
+dl.req div:hover{transform:translateY(-2px);box-shadow:0 10px 22px -18px rgba(14,27,23,.4)}
+.stack li{transition:padding .2s,color .2s}
+.stack li:hover{padding-left:6px;color:var(--mint-deep)}
+summary{transition:color .15s}
+.term-prog{height:2px;background:var(--line);position:relative;overflow:hidden}
+.term-prog i{position:absolute;inset:0;background:var(--mint);transform-origin:left;transform:scaleX(0);transition:transform .4s ease}
+.amt small{display:block;font:400 12px var(--mono);color:var(--soft);white-space:nowrap}
+.anim .t-in{display:inline-block;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+.anim .t-done{animation:rise .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@keyframes rise{from{transform:translateY(8px);opacity:0}}
+.anim .hero>div>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.anim .hero>div>:nth-child(2){animation-delay:.08s}.anim .hero>div>:nth-child(3){animation-delay:.16s}.anim .hero>div>:nth-child(4){animation-delay:.24s}.anim .hero>div>:nth-child(5){animation-delay:.32s}
+.anim .hero .term{animation:rise .8s .2s cubic-bezier(.2,.7,.2,1) both}
+.anim h1 em:after{transform-origin:left;animation:draw .8s .55s cubic-bezier(.2,.7,.2,1) both}
+@keyframes draw{from{transform:scaleX(0)}}
+.anim .rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease var(--d,0s),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.anim .rv.in{opacity:1;transform:none}
+.anim .rv.in.list,.anim .rv.in.rel,.anim .hood>.rv.in{transition:opacity .6s ease var(--d,0s),transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,border-color .25s}
+.anim .timeline:before{background:var(--line)}
+.anim .timeline:after{content:"";position:absolute;left:21px;top:22px;bottom:22px;width:2px;background:var(--mint);transform-origin:top;transform:scaleY(var(--p,0))}
+.timeline li:before{transition:background .35s,color .35s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.timeline li{z-index:1}
+.anim .timeline li.on:before{background:var(--mint);color:var(--mint-ink);transform:scale(1.06)}
+
+/* changelog */
+.rels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;list-style:none}
+.rel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px 22px 20px;display:flex;flex-direction:column}
+.rel-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.rel-v{font:500 14px var(--mono);color:var(--mint-deep);background:var(--mint-wash);padding:3px 9px;border-radius:999px;text-decoration:none}
+.rel-v:hover{color:var(--ink)}
+.rel time{font-size:13px;color:var(--soft);margin-left:auto}
+.rel h3{font-size:17px;line-height:1.3;margin-bottom:10px}
+.rel ul{list-style:none;display:grid;gap:6px;font-size:14.5px;color:var(--muted)}
+.rel li{padding-left:16px;position:relative}
+.rel li:before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--mint)}
+.rel.new{border-color:#A8DCC8}
+.rel .tag{font-size:12px;font-weight:600;color:var(--mint-ink);background:var(--mint);padding:2px 8px;border-radius:999px}
+@media (max-width:980px){.rels{grid-template-columns:1fr 1fr}}
+@media (max-width:720px){.rels{grid-template-columns:1fr}}
+@media (max-width:540px){.anim .timeline:after{left:19px}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*:before,*:after{transition:none!important;animation:none!important}
@@ -273,6 +324,7 @@ footer .brand img{width:22px;height:22px}
 
     <figure class="term" aria-labelledby="term-cap">
       <div class="term-bar" aria-hidden="true"><div class="dots"><span></span><span></span><span></span></div><div class="term-title">Purge</div></div>
+      <div class="term-prog" aria-hidden="true"><i id="term-prog"></i></div>
       <div class="term-body" id="term" aria-hidden="true"></div>
       <figcaption class="term-foot"><span id="term-cap">Example run on a PC with three drives. The numbers are made up; yours will differ.</span><button type="button" id="replay" hidden>Replay</button></figcaption>
     </figure>
@@ -285,9 +337,9 @@ footer .brand img{width:22px;height:22px}
     </div>
     <div>
       <ul class="bars" id="bars">
-        <li class="bar-row" data-cap="237" data-before="18.42" data-after="22.75"><span class="dl">C:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+4.33 GB</b> free</span></li>
-        <li class="bar-row" data-cap="465" data-before="96.30" data-after="99.11"><span class="dl">D:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+2.81 GB</b> free</span></li>
-        <li class="bar-row" data-cap="931" data-before="210.64" data-after="211.34"><span class="dl">E:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+0.70 GB</b> free</span></li>
+        <li class="bar-row" data-cap="237" data-before="18.42" data-after="22.75"><span class="dl">C:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+4.33 GB</b> free<small>18.42 → 22.75 GB</small></span></li>
+        <li class="bar-row" data-cap="465" data-before="96.30" data-after="99.11"><span class="dl">D:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+2.81 GB</b> free<small>96.30 → 99.11 GB</small></span></li>
+        <li class="bar-row" data-cap="931" data-before="210.64" data-after="211.34"><span class="dl">E:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+0.70 GB</b> free<small>210.64 → 211.34 GB</small></span></li>
       </ul>
       <div class="legend" aria-hidden="true"><span><i></i>Still used</span><span><i class="f"></i>Freed by Purge</span><span><i class="e"></i>Already free</span></div>
       <p class="bin-note">Plus about <b>5.64 GB</b> on C: once you empty the Recycle Bin (the leftover folders picked in this example).</p>
@@ -383,6 +435,21 @@ footer .brand img{width:22px;height:22px}
     </div>
   </section>
 
+  <section id="changelog" aria-labelledby="changelog-h">
+    <div class="head">
+      <h2 id="changelog-h">Changelog</h2>
+      <p>The full notes for every release are on <a href="https://github.com/Senvor/Purge/releases">GitHub</a>.</p>
+    </div>
+    <ol class="rels">
+        <li class="rel new"><div class="rel-top"><a class="rel-v" href="https://github.com/Senvor/Purge/releases/tag/v1.3.1">v1.3.1</a><span class="tag">Latest</span><time datetime="2026-12-25">Dec 25, 2026</time></div><h3>Clearer leftovers, no more CompactOS</h3><ul><li>New "Inside" column in the leftover list</li><li>Checks two more places: <code>AppData\LocalLow</code> and <code>AppData\Local\Programs</code></li><li>CompactOS is removed</li></ul></li>
+        <li class="rel"><div class="rel-top"><a class="rel-v" href="https://github.com/Senvor/Purge/releases/tag/v1.3.0">v1.3.0</a><time datetime="2026-12-25">Dec 25, 2026</time></div><h3>Safer, faster leftover scan</h3><ul><li>Apps you still use are no longer listed as leftovers</li><li>Faster scan</li><li>New step: Browser caches</li></ul></li>
+        <li class="rel"><div class="rel-top"><a class="rel-v" href="https://github.com/Senvor/Purge/releases/tag/v1.2.2">v1.2.2</a><time datetime="2026-12-21">Dec 21, 2026</time></div><h3>Safer extra space step</h3><ul><li>DISM waits for a pending restart</li><li>DISM code 3010 is no longer shown as a failure</li><li>Hibernation is a choice now</li></ul></li>
+        <li class="rel"><div class="rel-top"><a class="rel-v" href="https://github.com/Senvor/Purge/releases/tag/v1.2.1">v1.2.1</a><time datetime="2026-12-20">Dec 20, 2026</time></div><h3>Leftovers and installer cleanup</h3><ul><li>Leftover app folders of any size</li><li>New step: Installer and updater leftovers</li><li>Purge.bat protects itself</li></ul></li>
+        <li class="rel"><div class="rel-top"><a class="rel-v" href="https://github.com/Senvor/Purge/releases/tag/v1.2.0">v1.2.0</a><time datetime="2026-12-19">Dec 19, 2026</time></div><h3>Extra space</h3><ul><li>Windows Update leftovers</li><li><code>Windows.old</code></li><li>Developer caches</li></ul></li>
+        <li class="rel"><div class="rel-top"><a class="rel-v" href="https://github.com/Senvor/Purge/releases/tag/v1.1.0">v1.1.0</a><time datetime="2026-12-19">Dec 19, 2026</time></div><h3>Safer cleaning, based on a full review of the script</h3><ul><li>Temp folders on other drives are no longer emptied on their own</li><li>USB drives are left alone</li><li>Step 1 no longer follows junctions or symlinks</li></ul></li>
+    </ol>
+  </section>
+
   <section id="faq" aria-labelledby="faq-h">
     <div class="faq-wrap">
     <div class="head">
@@ -421,6 +488,7 @@ footer .brand img{width:22px;height:22px}
       <li><a href="https://senvor.dev">senvor.dev</a></li>
       <li><a href="https://github.com/Senvor/Purge">GitHub</a></li>
       <li><a href="https://github.com/Senvor/Purge/issues">Issues</a></li>
+      <li><a href="#changelog">Changelog</a></li>
       <li><a href="https://github.com/Senvor/Purge/blob/main/LICENSE">MIT license</a></li>
     </ul>
   </footer>
@@ -517,21 +585,22 @@ footer .brand img{width:22px;height:22px}
     ["Free space on D: now: 99.11 GB (was 96.3 GB), freed 2.81 GB.","t-ok"],
     ["Free space on E: now: 211.34 GB (was 210.64 GB), freed 0.7 GB.","t-ok"]
   ];
-  var TOTAL=7.84, term=document.getElementById("term"), replay=document.getElementById("replay"), timers=[], run=0;
+  var TOTAL=7.84, term=document.getElementById("term"), prog=document.getElementById("term-prog"), replay=document.getElementById("replay"), timers=[], run=0;
   function span(cls,txt){var s=document.createElement("span");if(cls)s.className=cls;s.textContent=txt;return s}
   function doneLine(val){var d=document.createElement("span");d.className="t-done";d.appendChild(document.createTextNode("Done! Freed "));var b=document.createElement("b");b.textContent=val.toFixed(2)+" GB";d.appendChild(b);d.appendChild(document.createTextNode(" in total across 3 drive(s)."));return d}
   var BIN="Picked folders are in the Recycle Bin: about 5.64 GB more once you empty it. Empty it when you're sure everything still works.";
   function binLine(){return span("ln t-step",BIN)}
-  function renderAll(){term.textContent="";L.forEach(function(l){var s=span("ln "+l[1],l[0]);if(l[2])s.appendChild(span("t-in",l[2]));term.appendChild(s)});term.appendChild(doneLine(TOTAL));term.appendChild(binLine());term.scrollTop=term.scrollHeight}
+  function setProg(f){prog.style.transform="scaleX("+f+")"}
+  function renderAll(){setProg(1);term.textContent="";L.forEach(function(l){var s=span("ln "+l[1],l[0]);if(l[2])s.appendChild(span("t-in",l[2]));term.appendChild(s)});term.appendChild(doneLine(TOTAL));term.appendChild(binLine());term.scrollTop=term.scrollHeight}
   function later(f,ms){timers.push(setTimeout(f,ms))}
   function play(){
     timers.forEach(clearTimeout);timers=[];var my=++run;term.textContent="";replay.hidden=true;
-    var caret=span("caret","");var i=0;
+    var caret=span("caret","");var i=0;setProg(0);
     function next(){
       if(my!==run)return;
       if(i>=L.length){caret.remove();var d=doneLine(0);term.appendChild(d);term.scrollTop=term.scrollHeight;var b=d.querySelector("b"),t0=performance.now(),dur=1600;
         (function tick(t){if(my!==run)return;var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);b.textContent=(TOTAL*e).toFixed(2)+" GB";if(p<1)requestAnimationFrame(tick);else{term.appendChild(binLine());term.scrollTop=term.scrollHeight;replay.hidden=false}})(t0);return}
-      var l=L[i++],s=span("ln "+l[1],"");term.appendChild(s);s.appendChild(caret);var txt=l[0],k=0,step=Math.max(1,Math.ceil(txt.length/22));
+      setProg((i+1)/L.length);var l=L[i++],s=span("ln "+l[1],"");term.appendChild(s);s.appendChild(caret);var txt=l[0],k=0,step=Math.max(1,Math.ceil(txt.length/22));
       (function type(){if(my!==run)return;k=Math.min(txt.length,k+step);s.firstChild&&s.firstChild.nodeType===3?s.firstChild.nodeValue=txt.slice(0,k):s.insertBefore(document.createTextNode(txt.slice(0,k)),caret);term.scrollTop=term.scrollHeight;
         if(k<txt.length)later(type,18);
         else if(l[2]){later(function(){s.insertBefore(span("t-in",l[2]),caret);later(next,500)},900)}
@@ -548,9 +617,36 @@ footer .brand img{width:22px;height:22px}
   var rows=document.querySelectorAll(".bar-row");
   function set(state){rows.forEach(function(r){var c=+r.dataset.cap,b=+r.dataset.before,a=+r.dataset.after,u=r.querySelector(".used"),f=r.querySelector(".freed");
     r.classList.toggle("after",state!=="before");if(state==="before"){u.style.width=((c-b)/c*100)+"%";f.style.width="0%"}else{u.style.width=((c-a)/c*100)+"%";f.style.width=((a-b)/c*100)+"%"}})}
+  // Count the example numbers up while the bars move (1.4s, same easing feel).
+  function count(el,from,to,fmt,dur){var t0=performance.now();(function tick(t){var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmt(from+(to-from)*e);if(p<1)requestAnimationFrame(tick)})(t0)}
+  function gb(v){return v.toFixed(2)+" GB"}
+  var counters=[];
+  rows.forEach(function(r){var b=+r.dataset.before,a=+r.dataset.after,amt=r.querySelector(".amt b"),sm=r.querySelector(".amt small"),bs=sm.textContent.split(" ")[0];
+    counters.push(function(){count(amt,0,a-b,function(v){return "+"+gb(v)},1400);count(sm,b,a,function(v){return bs+" \u2192 "+gb(v)},1400)})});
+  var binB=document.querySelector(".bin-note b");
+  counters.push(function(){count(binB,0,parseFloat(binB.textContent),gb,1600)});
   set("before");
   if(reduce||!("IntersectionObserver" in window)){set("after")}
-  else{new IntersectionObserver(function(es,o){if(es[0].isIntersecting){o.disconnect();setTimeout(function(){set("after")},250)}},{threshold:.5}).observe(document.getElementById("bars"))}
+  else{
+    rows.forEach(function(r){var b=+r.dataset.before,sm=r.querySelector(".amt small");r.querySelector(".amt b").textContent="+0.00 GB";sm.textContent=sm.textContent.split(" ")[0]+" \u2192 "+gb(b)});
+    var binTo=binB.textContent;binB.textContent="0.00 GB";
+    new IntersectionObserver(function(es,o){if(es[0].isIntersecting){o.disconnect();setTimeout(function(){binB.textContent=binTo;set("after");counters.forEach(function(f){f()})},250)}},{threshold:.5}).observe(document.getElementById("bars"))}
+
+  if(!document.documentElement.classList.contains("anim"))return;
+
+  // Reveal sections as they scroll in, with a small stagger inside each group.
+  var groups=[[".drives"],["section .head"],[".lists .list"],[".timeline li"],[".hood>div"],[".rels .rel"],[".faq"],[".closer"]];
+  var rvs=[];
+  groups.forEach(function(g){document.querySelectorAll(g[0]).forEach(function(el,i){el.classList.add("rv");el.style.setProperty("--d",(Math.min(i,5)*0.08)+"s");rvs.push(el)})});
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px",threshold:.12});
+  rvs.forEach(function(el){io.observe(el)});
+
+  // Step timeline: the line fills and each number lights up as you scroll past it.
+  var tl=document.querySelector(".timeline"),steps=tl.querySelectorAll("li"),ticking=false;
+  function paint(){ticking=false;var r=tl.getBoundingClientRect(),mid=window.innerHeight*.62,p=Math.max(0,Math.min(1,(mid-r.top-22)/(r.height-44)));
+    tl.style.setProperty("--p",p.toFixed(3));steps.forEach(function(li){li.classList.toggle("on",li.getBoundingClientRect().top+22<=mid)})}
+  window.addEventListener("scroll",function(){if(!ticking){ticking=true;requestAnimationFrame(paint)}},{passive:true});
+  window.addEventListener("resize",paint);paint();
 })();
 </script>
 </body>
