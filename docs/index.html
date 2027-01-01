@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>if(location.protocol==="http:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")location.replace("https://"+location.host+location.pathname+location.search+location.hash)</script>
-<script>if(window.matchMedia&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window)document.documentElement.classList.add("anim")</script>
+<script>if(window.matchMedia&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window){document.documentElement.classList.add("anim");setTimeout(function(){if(!window.__motion)document.documentElement.classList.remove("anim")},3000)}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Purge - free up space on Windows in one double-click</title>
 <meta name="description" content="Purge is a free, open-source .bat file for Windows 10 and 11. It clears temp files on every drive, finds big folders left behind by apps you uninstalled and lets you pick which go to the Recycle Bin, then offers extra cleanups you approve one by one.">
@@ -40,6 +40,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
+html.anim{scroll-behavior:auto}
 body{background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:var(--mint-deep);text-underline-offset:3px}
 a:hover{color:var(--ink)}
@@ -113,8 +114,8 @@ h1 em:after{content:"";position:absolute;left:0;right:0;bottom:.04em;height:.14e
 .bar-row{display:grid;grid-template-columns:44px minmax(0,1fr) 132px;gap:14px;align-items:center}
 .bar-row .dl{font:500 15px var(--mono)}
 .track{height:16px;border-radius:999px;background:var(--tint);overflow:hidden;display:flex}
-.used{background:#C9D5D0;height:100%;transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
-.freed{height:100%;min-width:0;background:repeating-linear-gradient(-45deg,var(--mint) 0 6px,#3FCB9E 6px 12px);transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+.used{background:#C9D5D0;height:100%}
+.freed{height:100%;min-width:6px;background:repeating-linear-gradient(-45deg,var(--mint) 0 6px,#3FCB9E 6px 12px)}
 .bar-row .amt{font-size:14px;color:var(--muted);text-align:right}
 .bar-row .amt b{color:var(--mint-deep);font-weight:600}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:4px}
@@ -233,11 +234,11 @@ footer .brand img{width:22px;height:22px}
   footer{flex-direction:column;align-items:flex-start}
 }
 
-/* motion + polish (only when motion is allowed; see html.anim in the script) */
+/* hover + press polish */
 .btn:active{transform:translateY(0) scale(.98)}
 .btn.line:hover{transform:translateY(-1px);box-shadow:0 8px 20px -14px rgba(14,27,23,.35)}
-.btn.go:hover svg{animation:nudge .7s ease-in-out infinite}
-@keyframes nudge{50%{transform:translateY(2px)}}
+.btn.go.mag{transition:background .15s,box-shadow .25s}
+.btn.go.mag:hover{transform:none;box-shadow:0 16px 30px -12px rgba(18,184,134,.75)}
 .list,.hood>div,dl.req div,.rel{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,border-color .25s}
 .list:hover,.hood>div:hover,.rel:hover{transform:translateY(-3px);border-color:#C3D6CE;box-shadow:0 18px 36px -24px rgba(14,27,23,.35)}
 .list.ask:hover{border-color:#EFC7A8}
@@ -245,26 +246,92 @@ dl.req div:hover{transform:translateY(-2px);box-shadow:0 10px 22px -18px rgba(14
 .stack li{transition:padding .2s,color .2s}
 .stack li:hover{padding-left:6px;color:var(--mint-deep)}
 summary{transition:color .15s}
-.term-prog{height:2px;background:var(--line);position:relative;overflow:hidden}
-.term-prog i{position:absolute;inset:0;background:var(--mint);transform-origin:left;transform:scaleX(0);transition:transform .4s ease}
 .amt small{display:block;font:400 12px var(--mono);color:var(--soft);white-space:nowrap}
+
+/* terminal progress + answer pop */
+.term-prog{height:2px;background:var(--line);position:relative;overflow:hidden}
+.term-prog i{position:absolute;inset:0;background:var(--mint);transform-origin:left;transform:scaleX(0);transition:transform .4s cubic-bezier(.22,1,.36,1)}
 .anim .t-in{display:inline-block;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
-.anim .t-done{animation:rise .45s cubic-bezier(.2,.7,.2,1)}
+.anim .t-done{animation:rise .5s cubic-bezier(.22,1,.36,1)}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 @keyframes rise{from{transform:translateY(8px);opacity:0}}
-.anim .hero>div>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
-.anim .hero>div>:nth-child(2){animation-delay:.08s}.anim .hero>div>:nth-child(3){animation-delay:.16s}.anim .hero>div>:nth-child(4){animation-delay:.24s}.anim .hero>div>:nth-child(5){animation-delay:.32s}
-.anim .hero .term{animation:rise .8s .2s cubic-bezier(.2,.7,.2,1) both}
-.anim h1 em:after{transform-origin:left;animation:draw .8s .55s cubic-bezier(.2,.7,.2,1) both}
-@keyframes draw{from{transform:scaleX(0)}}
-.anim .rv{opacity:0;transform:translateY(22px);transition:opacity .6s ease var(--d,0s),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
-.anim .rv.in{opacity:1;transform:none}
-.anim .rv.in.list,.anim .rv.in.rel,.anim .hood>.rv.in{transition:opacity .6s ease var(--d,0s),transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,border-color .25s}
-.anim .timeline:before{background:var(--line)}
-.anim .timeline:after{content:"";position:absolute;left:21px;top:22px;bottom:22px;width:2px;background:var(--mint);transform-origin:top;transform:scaleY(var(--p,0))}
-.timeline li:before{transition:background .35s,color .35s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+
+/* junk tray under the terminal: what the run finds, and where it goes */
+.tray{position:relative;display:flex;align-items:center;gap:12px;height:60px;padding:0 14px 0 16px;border-top:1px solid var(--line);background:linear-gradient(#FBFCFC,#F5F8F7)}
+.pile{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:100%}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 8px;border-radius:9px;background:#fff;border:1px solid var(--line);font:500 12px/1 var(--mono);color:var(--ink);box-shadow:0 6px 12px -8px rgba(14,27,23,.3);white-space:nowrap;will-change:transform}
+.chip svg{width:14px;height:14px;flex:none}
+.chip small{font-size:11.5px;color:var(--soft);font-weight:400}
+.chip.temp svg,.chip.cache svg{color:var(--warn-dot)}
+.chip.folder svg{color:#9DB3AA}
+.chip.kept{background:var(--mint-wash);border-color:#A8DCC8}.chip.kept svg{color:var(--mint-deep)}
+.chip.lock{background:var(--tint);color:var(--muted)}.chip.lock svg{color:var(--ink)}
+.chip.ghost{position:absolute;margin:0;z-index:3;pointer-events:none}
+.bit{position:absolute;left:0;top:0;width:5px;height:5px;border-radius:1.5px;background:#C9D5D0;z-index:3;pointer-events:none}
+.bit.w{background:var(--warn-dot)}
+.bin{flex:none;display:flex;align-items:center;gap:9px;padding-left:12px;border-left:1px dashed var(--line);height:34px}
+.bin svg{width:26px;height:26px;color:var(--ink);overflow:visible}
+.bin .lid{transform-box:fill-box;transform-origin:15% 100%}
+.bin span{display:flex;flex-direction:column;font:500 12px/1.25 var(--mono);color:var(--ink);overflow:hidden}
+.bin small{font-size:11.5px;color:var(--mint-deep);display:block}
+
+/* masked headline lines */
+.anim h1,.anim .drives h2,.anim section .head h2,.anim .closer h2{visibility:hidden}
+.ln-m{display:block;width:max-content;overflow:hidden;padding:0 .06em .12em;margin:0 -.06em -.12em}
+.ln-i{display:block;will-change:transform}
+.anim h1 em:after{transform-origin:left;transform:scaleX(0);transition:transform .9s cubic-bezier(.22,1,.36,1)}
+.anim h1.drawn em:after{transform:none}
+
+/* odometer digits */
+.odo{display:inline-block;white-space:pre;font-variant-numeric:tabular-nums}
+.odo-c{display:inline-block;height:1.25em;line-height:1.25em;overflow:hidden;vertical-align:bottom}
+.odo-s{display:block}.odo-s span{display:block;height:1.25em;text-align:center}
+
+/* drive bars: junk segment and the bits that leave it */
+.bar-row{position:relative}
+.freed.split{background:none;position:relative}
+.freed .fr,.freed .jk{position:absolute;inset:0;border-radius:inherit}
+.freed .fr{background:repeating-linear-gradient(-45deg,var(--mint) 0 6px,#3FCB9E 6px 12px)}
+.freed .jk{background:repeating-linear-gradient(-45deg,var(--warn-dot) 0 4px,#F6B17A 4px 8px)}
+.spill{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.blk{position:absolute;left:0;top:0;width:7px;height:7px;border-radius:2px;background:var(--warn-dot);visibility:hidden;will-change:transform}
+.blk.m{background:#C9D5D0}
+
+/* sorting: shield + locks on "Never touched" */
+.lists.sorting li{position:relative;z-index:2;border-radius:6px}
+.never h3 .ico{position:relative}
+.shield{position:absolute;inset:-5px;display:grid;place-items:center;color:var(--ink);transform:scale(0) rotate(-35deg);transition:transform .6s cubic-bezier(.34,1.56,.64,1)}
+.shield svg{width:26px;height:26px}
+.locked .shield{transform:none}
+.never li .ico{position:relative;transition:background .3s calc(var(--k)*60ms),color .3s calc(var(--k)*60ms)}
+.never li .ico>svg{transition:transform .3s calc(var(--k)*60ms) cubic-bezier(.22,1,.36,1)}
+.lk{position:absolute;inset:0;display:grid;place-items:center;transform:scale(0);transition:transform .5s calc(var(--k)*60ms + 80ms) cubic-bezier(.34,1.56,.64,1)}
+.lk svg{width:11px;height:11px}
+.locked li .ico{background:var(--ink);color:#fff}
+.locked li .ico>svg{transform:scale(0)}
+.locked .lk{transform:none}
+
+/* steps: pinned, scroll-scrubbed deck (desktop) */
+.how.pin{align-items:center}
+.how.pin .head{position:static}
+.stage{display:grid;grid-template-columns:28px auto minmax(0,1fr);gap:26px;align-items:start;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:38px 36px 38px 30px;box-shadow:0 30px 60px -40px rgba(14,27,23,.3)}
+.stage-ticks{display:grid;gap:12px;padding-top:14px}
+.stage-ticks i{display:block;height:4px;width:28px;border-radius:4px;background:var(--line);transform-origin:left}
+.stage-ticks i:first-child{background:var(--mint)}
+.stage-num{height:1em;overflow:hidden;font:700 96px/1 var(--sans);letter-spacing:-.05em;color:var(--mint-deep);font-variant-numeric:tabular-nums}
+.stage-strip span{display:block;height:1em}
+.stage-body{position:relative;overflow:hidden;padding-top:6px}
+.how.pin .timeline:before,.how.pin .timeline li:before{display:none}
+.how.pin .timeline li{position:absolute;left:0;right:0;top:0;padding:0 0 4px;will-change:transform}
+.how.pin .timeline h3{font-size:26px;letter-spacing:-.02em;padding-top:0;margin-bottom:10px}
+.how.pin .timeline p{font-size:17.5px}
+/* steps: light scrubbed rail (tablet and phone) */
+.timeline.fill:before{background:var(--line)}
+.timeline.fill:after{content:"";position:absolute;left:21px;top:22px;bottom:22px;width:2px;background:var(--mint);transform-origin:top;transform:scaleY(var(--p,0))}
+.timeline li:before{transition:background .35s,color .35s,transform .45s cubic-bezier(.34,1.56,.64,1)}
 .timeline li{z-index:1}
-.anim .timeline li.on:before{background:var(--mint);color:var(--mint-ink);transform:scale(1.06)}
+.timeline.fill li.on:before{background:var(--mint);color:var(--mint-ink);transform:scale(1.08)}
+@media (max-width:540px){.timeline.fill:after{left:19px}}
 
 /* changelog */
 .rels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;list-style:none}
@@ -281,12 +348,34 @@ summary{transition:color .15s}
 .rel .tag{font-size:12px;font-weight:600;color:var(--mint-ink);background:var(--mint);padding:2px 8px;border-radius:999px}
 @media (max-width:980px){.rels{grid-template-columns:1fr 1fr}}
 @media (max-width:720px){.rels{grid-template-columns:1fr}}
-@media (max-width:540px){.anim .timeline:after{left:19px}}
+
+/* changelog: draggable release timeline */
+.scrub{margin:0 0 26px;user-select:none;-webkit-user-select:none}
+.scrub-ends{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--soft);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px}
+.scrub-rail{position:relative;height:60px;margin:0 30px;cursor:pointer;touch-action:pan-y}
+.scrub-rail:before{content:"";position:absolute;left:0;right:0;top:12px;height:2px;background:var(--line);border-radius:2px}
+.scrub-fill{position:absolute;left:0;right:0;top:12px;height:2px;background:var(--mint);transform-origin:left;transform:scaleX(0)}
+.scrub-node{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;cursor:pointer;font:500 12.5px var(--mono);color:var(--soft);padding:6px 4px}
+.scrub-node i{width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--line);transition:border-color .3s,background .3s}
+.scrub-node small{font:400 11.5px var(--sans);color:var(--soft)}
+.scrub-node.on i{border-color:var(--mint)}
+.scrub-node.at span{color:var(--ink)}
+.scrub-node:hover span{color:var(--mint-deep)}
+.scrub-knob{position:absolute;left:-11px;top:2px;width:22px;height:22px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 5px rgba(18,184,134,.2),0 6px 14px -4px rgba(10,124,92,.6);cursor:grab;touch-action:none}
+.scrub-knob:active{cursor:grabbing}
+.rels-clip{overflow:hidden;margin:-14px -14px 0;padding:14px;touch-action:pan-y;cursor:grab}
+.rels-clip:active{cursor:grabbing}
+.rels.rtrack{display:flex;gap:22px;align-items:stretch;will-change:transform}
+.rels.rtrack .rel{flex:none;transform-origin:50% 50%}
+.rels.rtrack .rel:hover{transform:none}
+.rels.rtrack .rel.cur{border-color:#A8DCC8;box-shadow:0 22px 40px -28px rgba(14,27,23,.4)}
+.rels.rtrack.dragging .rel{transition:none}
+@media (max-width:540px){.tray{padding:0 10px;gap:8px;height:54px}.pile{gap:6px}.chip{padding:0 7px 0 6px;font-size:11px;gap:4px}.chip small{display:none}.bin{padding-left:8px;gap:6px}.bin span{font-size:11px}}
+@media (max-width:540px){.scrub-rail{margin:0 18px}.scrub-node small{display:none}.rels.rtrack{gap:14px}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*:before,*:after{transition:none!important;animation:none!important}
 }
-.after .freed{min-width:6px}
 </style>
 </head>
 <body>
@@ -326,6 +415,10 @@ summary{transition:color .15s}
       <div class="term-bar" aria-hidden="true"><div class="dots"><span></span><span></span><span></span></div><div class="term-title">Purge</div></div>
       <div class="term-prog" aria-hidden="true"><i id="term-prog"></i></div>
       <div class="term-body" id="term" aria-hidden="true"></div>
+      <div class="tray" id="tray" aria-hidden="true">
+        <div class="pile" id="pile"><span class="chip kept"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-6.5"/></svg><span>hiberfil.sys</span><small>6.32 GB</small></span><span class="chip lock"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.2l5.6 2v4.4c0 3.5-2.4 6-5.6 7.1C4.8 13.6 2.4 11.1 2.4 7.6V3.2z"/><path d="M5.6 8.2l1.7 1.7 3.2-3.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>AVDs</span><small>8.4 GB</small></span></div>
+        <div class="bin" id="bin"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><g class="lid"><path d="M5.5 8h17M11 8V5.5h6V8"/></g><path d="M7.5 11l1.3 12.5h10.4L20.5 11M12 14.5v6M16 14.5v6"/></svg><span>Recycle Bin<small id="bin-s">5.64 GB to empty</small></span></div>
+      </div>
       <figcaption class="term-foot"><span id="term-cap">Example run on a PC with three drives. The numbers are made up; yours will differ.</span><button type="button" id="replay" hidden>Replay</button></figcaption>
     </figure>
   </header>
@@ -337,9 +430,9 @@ summary{transition:color .15s}
     </div>
     <div>
       <ul class="bars" id="bars">
-        <li class="bar-row" data-cap="237" data-before="18.42" data-after="22.75"><span class="dl">C:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+4.33 GB</b> free<small>18.42 → 22.75 GB</small></span></li>
-        <li class="bar-row" data-cap="465" data-before="96.30" data-after="99.11"><span class="dl">D:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+2.81 GB</b> free<small>96.30 → 99.11 GB</small></span></li>
-        <li class="bar-row" data-cap="931" data-before="210.64" data-after="211.34"><span class="dl">E:</span><div class="track" aria-hidden="true"><div class="used"></div><div class="freed"></div></div><span class="amt"><b>+0.70 GB</b> free<small>210.64 → 211.34 GB</small></span></li>
+        <li class="bar-row" data-cap="237" data-before="18.42" data-after="22.75"><span class="dl">C:</span><div class="track" aria-hidden="true"><div class="used" style="width:90.40%"></div><div class="freed" style="width:1.827%"></div></div><span class="amt"><b>+4.33 GB</b> free<small>18.42 → 22.75 GB</small></span></li>
+        <li class="bar-row" data-cap="465" data-before="96.30" data-after="99.11"><span class="dl">D:</span><div class="track" aria-hidden="true"><div class="used" style="width:78.69%"></div><div class="freed" style="width:0.604%"></div></div><span class="amt"><b>+2.81 GB</b> free<small>96.30 → 99.11 GB</small></span></li>
+        <li class="bar-row" data-cap="931" data-before="210.64" data-after="211.34"><span class="dl">E:</span><div class="track" aria-hidden="true"><div class="used" style="width:77.30%"></div><div class="freed" style="width:0.075%"></div></div><span class="amt"><b>+0.70 GB</b> free<small>210.64 → 211.34 GB</small></span></li>
       </ul>
       <div class="legend" aria-hidden="true"><span><i></i>Still used</span><span><i class="f"></i>Freed by Purge</span><span><i class="e"></i>Already free</span></div>
       <p class="bin-note">Plus about <b>5.64 GB</b> on C: once you empty the Recycle Bin (the leftover folders picked in this example).</p>
@@ -494,6 +587,9 @@ summary{transition:color .15s}
   </footer>
 </div>
 
+<script src="js/gsap.min.js"></script>
+<script src="js/ScrollTrigger.min.js"></script>
+<script src="js/motion.js"></script>
 <script>
 (function(){
   // Save Purge.bat with Windows line endings instead of opening it as text.
@@ -591,16 +687,17 @@ summary{transition:color .15s}
   var BIN="Picked folders are in the Recycle Bin: about 5.64 GB more once you empty it. Empty it when you're sure everything still works.";
   function binLine(){return span("ln t-step",BIN)}
   function setProg(f){prog.style.transform="scaleX("+f+")"}
-  function renderAll(){setProg(1);term.textContent="";L.forEach(function(l){var s=span("ln "+l[1],l[0]);if(l[2])s.appendChild(span("t-in",l[2]));term.appendChild(s)});term.appendChild(doneLine(TOTAL));term.appendChild(binLine());term.scrollTop=term.scrollHeight}
+  function T(k,a){try{window.PurgeTray&&window.PurgeTray[k](a)}catch(e){}}
+  function renderAll(){setProg(1);term.textContent="";L.forEach(function(l){var s=span("ln "+l[1],l[0]);if(l[2])s.appendChild(span("t-in",l[2]));term.appendChild(s)});term.appendChild(doneLine(TOTAL));term.appendChild(binLine());term.scrollTop=term.scrollHeight;T("final")}
   function later(f,ms){timers.push(setTimeout(f,ms))}
   function play(){
-    timers.forEach(clearTimeout);timers=[];var my=++run;term.textContent="";replay.hidden=true;
+    timers.forEach(clearTimeout);timers=[];var my=++run;term.textContent="";replay.hidden=true;T("reset");
     var caret=span("caret","");var i=0;setProg(0);
     function next(){
       if(my!==run)return;
-      if(i>=L.length){caret.remove();var d=doneLine(0);term.appendChild(d);term.scrollTop=term.scrollHeight;var b=d.querySelector("b"),t0=performance.now(),dur=1600;
-        (function tick(t){if(my!==run)return;var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);b.textContent=(TOTAL*e).toFixed(2)+" GB";if(p<1)requestAnimationFrame(tick);else{term.appendChild(binLine());term.scrollTop=term.scrollHeight;replay.hidden=false}})(t0);return}
-      setProg((i+1)/L.length);var l=L[i++],s=span("ln "+l[1],"");term.appendChild(s);s.appendChild(caret);var txt=l[0],k=0,step=Math.max(1,Math.ceil(txt.length/22));
+      if(i>=L.length){caret.remove();term.appendChild(doneLine(TOTAL));term.scrollTop=term.scrollHeight;T("done");
+        later(function(){if(my!==run)return;term.appendChild(binLine());term.scrollTop=term.scrollHeight;replay.hidden=false},900);return}
+      setProg((i+1)/L.length);var l=L[i++],s=span("ln "+l[1],"");T("line",l[0]);term.appendChild(s);s.appendChild(caret);var txt=l[0],k=0,step=Math.max(1,Math.ceil(txt.length/22));
       (function type(){if(my!==run)return;k=Math.min(txt.length,k+step);s.firstChild&&s.firstChild.nodeType===3?s.firstChild.nodeValue=txt.slice(0,k):s.insertBefore(document.createTextNode(txt.slice(0,k)),caret);term.scrollTop=term.scrollHeight;
         if(k<txt.length)later(type,18);
         else if(l[2]){later(function(){s.insertBefore(span("t-in",l[2]),caret);later(next,500)},900)}
@@ -613,40 +710,6 @@ summary{transition:color .15s}
   else if("IntersectionObserver" in window){var seen=false;new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!seen){seen=true;o.disconnect();play()}},{threshold:.3}).observe(term)}
   else play();
 
-  // Drive bars: animate from "before" to "after".
-  var rows=document.querySelectorAll(".bar-row");
-  function set(state){rows.forEach(function(r){var c=+r.dataset.cap,b=+r.dataset.before,a=+r.dataset.after,u=r.querySelector(".used"),f=r.querySelector(".freed");
-    r.classList.toggle("after",state!=="before");if(state==="before"){u.style.width=((c-b)/c*100)+"%";f.style.width="0%"}else{u.style.width=((c-a)/c*100)+"%";f.style.width=((a-b)/c*100)+"%"}})}
-  // Count the example numbers up while the bars move (1.4s, same easing feel).
-  function count(el,from,to,fmt,dur){var t0=performance.now();(function tick(t){var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmt(from+(to-from)*e);if(p<1)requestAnimationFrame(tick)})(t0)}
-  function gb(v){return v.toFixed(2)+" GB"}
-  var counters=[];
-  rows.forEach(function(r){var b=+r.dataset.before,a=+r.dataset.after,amt=r.querySelector(".amt b"),sm=r.querySelector(".amt small"),bs=sm.textContent.split(" ")[0];
-    counters.push(function(){count(amt,0,a-b,function(v){return "+"+gb(v)},1400);count(sm,b,a,function(v){return bs+" \u2192 "+gb(v)},1400)})});
-  var binB=document.querySelector(".bin-note b");
-  counters.push(function(){count(binB,0,parseFloat(binB.textContent),gb,1600)});
-  set("before");
-  if(reduce||!("IntersectionObserver" in window)){set("after")}
-  else{
-    rows.forEach(function(r){var b=+r.dataset.before,sm=r.querySelector(".amt small");r.querySelector(".amt b").textContent="+0.00 GB";sm.textContent=sm.textContent.split(" ")[0]+" \u2192 "+gb(b)});
-    var binTo=binB.textContent;binB.textContent="0.00 GB";
-    new IntersectionObserver(function(es,o){if(es[0].isIntersecting){o.disconnect();setTimeout(function(){binB.textContent=binTo;set("after");counters.forEach(function(f){f()})},250)}},{threshold:.5}).observe(document.getElementById("bars"))}
-
-  if(!document.documentElement.classList.contains("anim"))return;
-
-  // Reveal sections as they scroll in, with a small stagger inside each group.
-  var groups=[[".drives"],["section .head"],[".lists .list"],[".timeline li"],[".hood>div"],[".rels .rel"],[".faq"],[".closer"]];
-  var rvs=[];
-  groups.forEach(function(g){document.querySelectorAll(g[0]).forEach(function(el,i){el.classList.add("rv");el.style.setProperty("--d",(Math.min(i,5)*0.08)+"s");rvs.push(el)})});
-  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}})},{rootMargin:"0px 0px -8% 0px",threshold:.12});
-  rvs.forEach(function(el){io.observe(el)});
-
-  // Step timeline: the line fills and each number lights up as you scroll past it.
-  var tl=document.querySelector(".timeline"),steps=tl.querySelectorAll("li"),ticking=false;
-  function paint(){ticking=false;var r=tl.getBoundingClientRect(),mid=window.innerHeight*.62,p=Math.max(0,Math.min(1,(mid-r.top-22)/(r.height-44)));
-    tl.style.setProperty("--p",p.toFixed(3));steps.forEach(function(li){li.classList.toggle("on",li.getBoundingClientRect().top+22<=mid)})}
-  window.addEventListener("scroll",function(){if(!ticking){ticking=true;requestAnimationFrame(paint)}},{passive:true});
-  window.addEventListener("resize",paint);paint();
 })();
 </script>
 </body>
