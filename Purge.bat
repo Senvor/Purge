@@ -85,8 +85,14 @@ namespace Purge {
 } catch { }
 function Measure-Dir($dir, [datetime]$before = [datetime]::MaxValue) {
   # Bytes, Files, Newest (UTC ticks, 0 if there are no files) and Skipped for a folder. Uses a plain loop if the compiled one isn't available.
-  if ($fast) { $r = [Purge.Walk]::Measure($dir, $before); return [pscustomobject]@{ Bytes = $r[0]; Files = $r[1]; Newest = $r[2]; Skipped = $r[3] } }
-  $bytes = [long]0; $files = 0; $newest = [long]0; $skipped = 0
+  if ($fast) {
+    $r = [Purge.Walk]::Measure($dir, $before)
+    return [pscustomobject]@{ Bytes = $r[0]; Files = $r[1]; Newest = $r[2]; Skipped = $r[3] }
+  }
+  $bytes = [long]0
+  $files = 0
+  $newest = [long]0
+  $skipped = 0
   $stack = New-Object System.Collections.Stack
   $stack.Push((New-Object System.IO.DirectoryInfo $dir))
   while ($stack.Count) {
@@ -96,43 +102,92 @@ function Measure-Dir($dir, [datetime]$before = [datetime]::MaxValue) {
       if ($i.Attributes -band [IO.FileAttributes]::ReparsePoint) { $skipped++; continue }
       if ($i -is [IO.DirectoryInfo]) { $stack.Push($i); continue }
       if ($i.LastWriteTime -ge $before -or $i.CreationTime -ge $before) { continue }
-      $bytes += $i.Length; $files++
+      $bytes += $i.Length
+      $files++
       if ($i.LastWriteTimeUtc.Ticks -gt $newest) { $newest = $i.LastWriteTimeUtc.Ticks }
     }
   }
   [pscustomobject]@{ Bytes = $bytes; Files = $files; Newest = $newest; Skipped = $skipped }
 }
-function Get-SizeMB($path, [datetime]$before = [datetime]::MaxValue) { try { [math]::Round((Measure-Dir $path $before).Bytes / 1MB, 1) } catch { 0 } }
-function Send-ToBin($path, $ui = 'OnlyErrorDialogs') { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, $ui, 'SendToRecycleBin') }
-function Get-FreeGB($drive) { try { [math]::Round((New-Object System.IO.DriveInfo $drive).AvailableFreeSpace / 1GB, 2) } catch { 0 } }
-function Test-Link($path) { try { [bool]((Get-Item -LiteralPath $path -Force -ErrorAction Stop).Attributes -band [IO.FileAttributes]::ReparsePoint) } catch { $true } }
-function Test-Yes($answer) { "$answer" -match '^\s*y' }
-function Get-Norm($text) { "$text".ToLower() -replace '[\s_-]', '' }
+function Get-SizeMB($path, [datetime]$before = [datetime]::MaxValue) {
+  try {
+    $result = Measure-Dir $path $before
+    [math]::Round($result.Bytes / 1MB, 1)
+  } catch { 0 }
+}
+function Send-ToBin($path, $ui = 'OnlyErrorDialogs') {
+  [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($path, $ui, 'SendToRecycleBin')
+}
+function Get-FreeGB($drive) {
+  try {
+    $info = New-Object System.IO.DriveInfo $drive
+    [math]::Round($info.AvailableFreeSpace / 1GB, 2)
+  } catch { 0 }
+}
+function Test-Link($path) {
+  try {
+    $item = Get-Item -LiteralPath $path -Force -ErrorAction Stop
+    [bool]($item.Attributes -band [IO.FileAttributes]::ReparsePoint)
+  } catch { $true }
+}
+function Test-Yes($answer) {
+  $text = "$answer".TrimStart()
+  $text -match '^y'
+}
+function Get-Norm($text) {
+  $lower = "$text".ToLower()
+  $lower -replace '[\s_-]', ''
+}
 # What's being cleared right now, for the progress bar.
-$clearing = @{ Name = ''; Files = 0; Bytes = [long]0; TotalMB = 0; Next = [datetime]::MinValue }
+$clearing = @{
+  Name = ''
+  Files = 0
+  Bytes = [long]0
+  TotalMB = 0
+  Next = [datetime]::MinValue
+}
 function Start-Clearing($name, $totalMB = 0) {
-  $clearing.Name = $name; $clearing.Files = 0; $clearing.Bytes = [long]0; $clearing.TotalMB = $totalMB; $clearing.Next = [datetime]::MinValue
+  $clearing.Name = $name
+  $clearing.Files = 0
+  $clearing.Bytes = [long]0
+  $clearing.TotalMB = $totalMB
+  $clearing.Next = [datetime]::MinValue
 }
 function Show-Clearing {
   # Updates at most twice a second, so it doesn't slow the clearing down.
   $clearing.Next = [datetime]::UtcNow.AddMilliseconds(500)
   $doneMB = $clearing.Bytes / 1MB
-  $bar = @{ Activity = "Clearing $($clearing.Name)"; Status = "$($clearing.Files) files, $(Format-MB $doneMB)" }
-  if ($clearing.TotalMB -gt 0) { $bar.Status += " of $(Format-MB $clearing.TotalMB)"; $bar.PercentComplete = [int][math]::Min(100, 100 * $doneMB / $clearing.TotalMB) }
+  $bar = @{
+    Activity = "Clearing $($clearing.Name)"
+    Status = "$($clearing.Files) files, $(Format-MB $doneMB)"
+  }
+  if ($clearing.TotalMB -gt 0) {
+    $bar.Status += " of $(Format-MB $clearing.TotalMB)"
+    $bar.PercentComplete = [int][math]::Min(100, 100 * $doneMB / $clearing.TotalMB)
+  }
   Write-Progress @bar
 }
-function Stop-Clearing { Write-Progress -Activity "Clearing $($clearing.Name)" -Completed }
+function Stop-Clearing {
+  Write-Progress -Activity "Clearing $($clearing.Name)" -Completed
+}
 function Clear-Folder($dir, [datetime]$before = [datetime]::MaxValue) {
   # Empties a folder without following junctions or symlinks (links are left alone).
   # With $before set, only files last changed and created before it go, plus old folders that end up empty.
   # Created counts too, because files unpacked by an installer keep an old "changed" date.
   Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue | ForEach-Object {
     if ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) { return }
-    if ($_.PSIsContainer) { $old = $_.LastWriteTime -lt $before -and $_.CreationTime -lt $before; Clear-Folder $_.FullName $before; if ($old) { try { [IO.Directory]::Delete($_.FullName, $false) } catch { } } }
+    if ($_.PSIsContainer) {
+      $old = $_.LastWriteTime -lt $before -and $_.CreationTime -lt $before
+      Clear-Folder $_.FullName $before
+      if ($old) {
+        try { [IO.Directory]::Delete($_.FullName, $false) } catch { }
+      }
+    }
     elseif ($_.LastWriteTime -lt $before -and $_.CreationTime -lt $before -and -not (Test-Self $_)) {
       $size = $_.Length
       Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue
-      $clearing.Files++; $clearing.Bytes += $size
+      $clearing.Files++
+      $clearing.Bytes += $size
       if ([datetime]::UtcNow -ge $clearing.Next) { Show-Clearing }
     }
   }
@@ -225,9 +280,21 @@ function Get-BinMB($drive) {
   } catch { }
   Get-SizeMB "$drive\`$Recycle.Bin"
 }
-function Get-FreeMB($drive) { try { (New-Object System.IO.DriveInfo $drive).AvailableFreeSpace / 1MB } catch { 0 } }
-function Format-MB($mb) { if ($mb -ge 1024) { "$([math]::Round($mb / 1024, 2)) GB" } else { "$([math]::Round($mb, 1)) MB" } }
-function Read-Yes($question) { Test-Yes (Read-Host "$question Type Y for yes, or just press Enter to skip") }
+function Get-FreeMB($drive) {
+  try {
+    $info = New-Object System.IO.DriveInfo $drive
+    $info.AvailableFreeSpace / 1MB
+  } catch { 0 }
+}
+function Format-MB($mb) {
+  if ($mb -lt 1024) { return "$([math]::Round($mb, 1)) MB" }
+  $gb = [math]::Round($mb / 1024, 2)
+  "$gb GB"
+}
+function Read-Yes($question) {
+  $answer = Read-Host "$question Type Y for yes, or just press Enter to skip"
+  Test-Yes $answer
+}
 function Get-PathMB($path) {
   # Size of a file or folder in MB. Folders are measured without following links; a link counts as 0.
   if (-not $path) { return 0 }
